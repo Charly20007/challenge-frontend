@@ -121,7 +121,11 @@ Variable de entorno opcional: `EXPO_PUBLIC_API_URL` (por defecto `https://api.ka
 
 ## 📦 APK
 
-El perfil `preview` de [`eas.json`](eas.json) genera un APK instalable:
+**Descarga directa:** [kambista-app.apk](https://expo.dev/artifacts/eas/XW8xQ8TtnO739Po0y4n8dTQmHuWZpnVG_0ntdZ_jTns.apk) (Android, ~93 MB) · [Página del build en EAS](https://expo.dev/accounts/charly07/projects/kambista-app/builds/e8e8fd3e-bc92-414a-8988-59ca05218c92)
+
+Para instalarlo en Android, descarga el archivo y permite la instalación desde "fuentes desconocidas" cuando el sistema lo pida.
+
+Para generar uno nuevo, el perfil `preview` de [`eas.json`](eas.json) produce un APK instalable:
 
 ```bash
 npm install --global eas-cli
