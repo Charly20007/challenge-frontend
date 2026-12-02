@@ -1,63 +1,51 @@
 <script setup lang="ts">
 import { findKambistaAccount } from '~/data/kambistaAccounts'
+import { catalogService } from '~/services/catalog.service'
+import { quoteExpiresAt } from '~/stores/operation'
 import { formatMoney } from '~/utils/format'
 
-definePageMeta({ middleware: 'operation-step', operationStep: 'transfer' })
+definePageMeta({ middleware: 'operation-step', operationStep: 'transfer', backTo: '/operacion' })
 useHead({ title: 'Transfiere a Kambista · Kambista' })
 
 const operation = useOperationStore()
-// Los datos están garantizados por el middleware; el fallback evita errores al salir del flujo
 const quote = computed(() => operation.quote)
-const target = computed(() =>
-  findKambistaAccount(operation.details?.originBankId ?? '', quote.value?.originCurrency ?? 'PEN'),
-)
-const targetBank = computed(() => (target.value.interbank ? 'Interbank' : operation.originBank?.name))
+// Los datos están garantizados por el middleware; el fallback evita errores al salir del flujo
+const target = computed(() => findKambistaAccount(operation.details?.originBankId ?? '', quote.value?.originCurrency ?? 'PEN'))
+const bank = computed(() => catalogService.findBank(target.value.account.bankId))
 </script>
 
 <template>
-  <div>
-    <h1 class="text-2xl font-extrabold">Transfiere a Kambista</h1>
-    <p class="mt-1 text-sm text-ink-500">
-      Desde tu banca por internet de <strong class="text-ink-900">{{ operation.originBank?.name }}</strong>, transfiere el
-      monto exacto a la siguiente cuenta.
+  <div v-if="quote" class="mx-auto max-w-sm">
+    <p class="mb-5 text-center text-xs">
+      El tipo de cambio podría actualizarse a las <strong class="text-base">{{ quoteExpiresAt(operation.startedAt) }}</strong>
     </p>
 
-    <div v-if="quote" class="mt-8 rounded-2xl border border-mint-500/40 bg-mint-100 p-5 text-center">
-      <p class="text-xs font-semibold text-ink-700">Monto a transferir</p>
-      <p class="mt-1 text-3xl font-extrabold tabular-nums">{{ formatMoney(quote.amount, quote.originCurrency) }}</p>
-    </div>
+    <section class="rounded-lg bg-white px-6 py-6 text-center shadow-card">
+      <IllustrationBadge icon="wallet" class="mx-auto" />
+      <h1 class="mt-4 text-lg font-bold">Transfiere a Kambista</h1>
+      <p class="mt-2 text-sm">
+        Transfiere desde tu app bancaria y guarda el <strong class="underline">número o código de operación</strong> para el
+        siguiente paso.
+      </p>
 
-    <div class="mt-6 space-y-3">
-      <div class="flex items-center justify-between rounded-xl bg-ink-50 px-4 py-3">
-        <div>
-          <p class="text-xs text-ink-500">Banco</p>
-          <p class="font-bold">{{ targetBank }}</p>
-        </div>
-        <span class="rounded-full bg-white px-3 py-1 text-xs font-bold">
-          Cuenta corriente {{ target.account.currency === 'PEN' ? 'soles' : 'dólares' }}
-        </span>
-      </div>
-      <OperationCopyField label="Titular" :value="target.account.holder" />
-      <OperationCopyField v-if="!target.interbank" label="Número de cuenta" :value="target.account.accountNumber" />
-      <OperationCopyField label="CCI" :value="target.account.cci" />
-    </div>
+      <dl class="mt-5 divide-y divide-ink-100 rounded-md border border-ink-200 px-4 py-1 text-left">
+        <OperationCopyField label="Banco" :value="bank?.name ?? ''" :copyable="false" />
+        <OperationCopyField label="Monto" :value="formatMoney(quote.amount, quote.originCurrency)" />
+        <OperationCopyField v-if="target.interbank" label="CCI" :value="target.account.cci" />
+        <OperationCopyField v-else label="Número de cuenta" :value="target.account.accountNumber" />
+        <OperationCopyField label="RUC" :value="target.account.ruc" />
+        <OperationCopyField label="Titular de la cuenta" :value="target.account.holder" :copyable="false" />
+        <OperationCopyField label="Tipo de cuenta" :value="target.account.accountType" :copyable="false" />
+      </dl>
 
-    <BaseAlert
-      v-if="target.interbank"
-      class="mt-6"
-      variant="info"
-      title="Transferencia interbancaria"
-      message="No tenemos cuenta en tu banco. Usa el CCI para una transferencia interbancaria inmediata; tu banco podría cobrar una comisión."
-    />
-    <BaseAlert
-      class="mt-4"
-      variant="info"
-      message="Guarda el número de operación y el voucher de tu transferencia: los necesitarás en el siguiente paso."
-    />
+      <BaseAlert
+        v-if="target.interbank"
+        class="mt-4 text-left"
+        variant="info"
+        message="No tenemos cuenta en tu banco. Usa el CCI para una transferencia interbancaria inmediata; tu banco podría cobrar una comisión."
+      />
+    </section>
 
-    <div class="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-      <BaseButton variant="ghost" to="/operacion">Atrás</BaseButton>
-      <BaseButton to="/operacion/voucher">Ya realicé la transferencia</BaseButton>
-    </div>
+    <BaseButton to="/operacion/constancia" block class="mt-6">Ya hice mi transferencia</BaseButton>
   </div>
 </template>

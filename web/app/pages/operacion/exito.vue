@@ -1,65 +1,60 @@
 <script setup lang="ts">
-import { ACCOUNT_TYPES } from '~/services/catalog.service'
-import { formatDateTime, formatMoney, formatRate } from '~/utils/format'
+import { formatMoney } from '~/utils/format'
 
 definePageMeta({ middleware: 'operation-step', operationStep: 'success' })
-useHead({ title: 'Operación creada · Kambista' })
+useHead({ title: 'Constancia enviada · Kambista' })
 
 const operation = useOperationStore()
 const created = computed(() => operation.operation)
-const rows = computed(() => {
-  const op = created.value
-  if (!op) return []
-  const accountType = ACCOUNT_TYPES.find((t) => t.value === op.destinationAccount.accountType)?.label
-  return [
-  { label: 'Código de operación', value: op.id },
-  { label: 'Fecha', value: formatDateTime(op.createdAt) },
-  { label: 'Envías', value: formatMoney(op.quote.amount, op.quote.originCurrency) },
-  { label: 'Recibes', value: formatMoney(op.quote.exchange, op.quote.destinationCurrency) },
-  { label: 'Tipo de cambio', value: formatRate(op.quote.rate) },
-  { label: 'Banco de origen', value: op.originBank.name },
-  { label: 'Origen de fondos', value: op.sourceFund.name },
-  {
-    label: 'Cuenta de destino',
-    value: `${op.destinationBank.alias} · ${accountType} · ${op.destinationAccount.accountNumber}`,
-  },
-  { label: 'N.º de operación', value: op.operationNumber },
-  { label: 'Voucher', value: op.voucherName },
-  ]
-})
 
-async function newOperation() {
+async function goHome() {
   await navigateTo('/')
   operation.reset()
 }
 </script>
 
 <template>
-  <div>
-    <div class="text-center">
-      <div class="mx-auto grid size-20 animate-[pop_0.45s_ease-out] place-items-center rounded-full bg-mint-100">
-        <svg class="size-10 text-mint-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-      <h1 class="mt-5 text-2xl font-extrabold">¡Operación creada!</h1>
-      <p class="mx-auto mt-2 max-w-md text-sm text-ink-500">
-        Estamos validando tu transferencia. Recibirás tu dinero en tu cuenta en los próximos minutos.
-      </p>
-      <span class="mt-4 inline-flex rounded-full bg-warning-500/15 px-3 py-1 text-xs font-bold text-warning-500">
-        En validación
-      </span>
+  <div v-if="created" class="mx-auto max-w-sm">
+    <section class="rounded-lg bg-white px-6 py-6 shadow-card">
+      <IllustrationBadge icon="sparkles" class="success-pop mx-auto" />
+      <h1 class="mt-4 border-b border-ink-200 pb-4 text-center text-lg font-bold">¡Constancia enviada!</h1>
+      <dl class="mt-4 space-y-3 text-xs" data-testid="operation-summary">
+        <div>
+          <div class="flex justify-between">
+            <dt class="font-bold">Código Kambista</dt>
+            <dd class="font-bold">{{ created.id }}</dd>
+          </div>
+          <p class="mt-0.5 text-[11px] text-ink-700">*Usa tu código para dar seguimiento a tu operación.</p>
+        </div>
+        <div class="flex justify-between">
+          <dt class="font-bold">Monto a recibir</dt>
+          <dd class="font-bold">{{ formatMoney(created.quote.exchange, created.quote.destinationCurrency) }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="font-bold">Tiempo estimado de espera</dt>
+          <dd class="font-bold">{{ created.estimatedTime }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="mt-4 rounded-lg bg-gradient-to-r from-[#c3b5f7] via-[#f6b3c7] to-[#ffc9a3] px-4 py-4 text-center text-sm font-bold">
+      Disfruta de <span class="rounded bg-[#ffd84d] px-1.5">descuentos</span>
+      <span class="block text-white">en los mejores comercios</span>
     </div>
 
-    <dl class="mt-8 divide-y divide-ink-100 rounded-2xl border border-ink-100" data-testid="operation-summary">
-      <div v-for="row in rows" :key="row.label" class="flex justify-between gap-4 px-5 py-3 text-sm">
-        <dt class="text-ink-500">{{ row.label }}</dt>
-        <dd class="text-right font-semibold break-all">{{ row.value }}</dd>
-      </div>
-    </dl>
+    <p class="mt-5 text-center text-xs">Verificaremos tu operación. Puedes ver su estado en "Mis operaciones".</p>
 
-    <div class="mt-8 flex justify-center">
-      <BaseButton @click="newOperation">Realizar otra operación</BaseButton>
-    </div>
+    <BaseButton block class="mt-5" @click="goHome">Volver a inicio</BaseButton>
   </div>
 </template>
+
+<style scoped>
+.success-pop {
+  animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .success-pop {
+    animation: none;
+  }
+}
+</style>

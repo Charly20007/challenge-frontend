@@ -1,10 +1,11 @@
 <script setup lang="ts">
-const props = defineProps<{ label: string; value: string }>()
+/** Fila "dato: valor" de la cuenta de Kambista, con botón para copiar. */
+const props = withDefaults(defineProps<{ label: string; value: string; copyable?: boolean }>(), { copyable: true })
 const copied = ref(false)
 
 async function copy() {
   try {
-    await navigator.clipboard.writeText(props.value.replace(/-/g, ''))
+    await navigator.clipboard.writeText(props.value.replace(/[^\d.A-Za-z]/g, ''))
     copied.value = true
     setTimeout(() => (copied.value = false), 1500)
   } catch {
@@ -14,19 +15,20 @@ async function copy() {
 </script>
 
 <template>
-  <div class="flex items-center justify-between gap-4 rounded-xl bg-ink-50 px-4 py-3">
-    <div class="min-w-0">
-      <p class="text-xs text-ink-500">{{ label }}</p>
-      <p class="truncate font-bold tabular-nums">{{ value }}</p>
-    </div>
-    <button
-      type="button"
-      class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition"
-      :class="copied ? 'bg-mint-500 text-ink-900' : 'bg-white text-ink-700 hover:bg-ink-100'"
-      :aria-label="`Copiar ${label}`"
-      @click="copy"
-    >
-      {{ copied ? '¡Copiado!' : 'Copiar' }}
-    </button>
+  <div class="flex items-center justify-between gap-4 py-2 text-xs">
+    <dt class="text-ink-700">{{ label }}</dt>
+    <dd class="flex items-center gap-1.5 font-bold tabular-nums">
+      {{ value }}
+      <button
+        v-if="copyable"
+        type="button"
+        class="rounded p-0.5 transition"
+        :class="copied ? 'text-mint-600' : 'text-ink-400 hover:text-ink-900'"
+        :aria-label="copied ? `${label} copiado` : `Copiar ${label}`"
+        @click="copy"
+      >
+        <AppIcon :name="copied ? 'check' : 'copy'" :size="14" />
+      </button>
+    </dd>
   </div>
 </template>

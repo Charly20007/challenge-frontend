@@ -1,98 +1,82 @@
 <script setup lang="ts">
 import { catalogService } from '~/services/catalog.service'
-import type { DestinationAccount } from '~/types/operation'
-import { CURRENCY_LABEL } from '~/utils/format'
-import { isDigits, minLength, required } from '~/utils/validators'
+import { required } from '~/utils/validators'
 
-definePageMeta({ middleware: 'operation-step', operationStep: 'details' })
-useHead({ title: 'Datos de la operación · Kambista' })
+definePageMeta({ middleware: 'operation-step', operationStep: 'details', backTo: '/' })
+useHead({ title: 'Completa los datos de tu operación · Kambista' })
 
 const operation = useOperationStore()
-const banks = catalogService.getBanks()
-const sourceFunds = catalogService.getSourceFunds()
+const bankOptions = catalogService.getBanks().map((b) => ({ value: b.id, label: b.name }))
+const fundOptions = catalogService.getSourceFunds().map((s) => ({ value: s.id, label: s.name }))
 
 const saved = operation.details
-const { values, errors, touch, validate } = useForm(
+const { values, errors, isValid, touch, validate } = useForm(
   {
     originBankId: saved?.originBankId ?? '',
+    destinationAccountId: saved?.destinationAccountId ?? '',
     sourceFundId: saved?.sourceFundId ?? '',
-    bankId: saved?.destinationAccount.bankId ?? '',
-    accountType: saved?.destinationAccount.accountType ?? ('SAVINGS' as DestinationAccount['accountType']),
-    accountNumber: saved?.destinationAccount.accountNumber ?? '',
   },
   {
     originBankId: [required('Selecciona el banco desde el que transfieres')],
+    destinationAccountId: [required('Selecciona la cuenta donde recibirás tu dinero')],
     sourceFundId: [required('Selecciona el origen de los fondos')],
-    bankId: [required('Selecciona el banco de destino')],
-    accountType: [required()],
-    accountNumber: [required('Ingresa el número de cuenta'), isDigits, minLength(10, 'El número de cuenta debe tener al menos 10 dígitos')],
   },
 )
 
-const accountErrors = computed(() => ({
-  bankId: errors.value.bankId,
-  accountType: errors.value.accountType,
-  accountNumber: errors.value.accountNumber,
-}))
-
-const originCurrencyLabel = computed(() => CURRENCY_LABEL[operation.quote?.originCurrency ?? 'PEN'].toLowerCase())
-const destinationCurrencyLabel = computed(() => CURRENCY_LABEL[operation.quote?.destinationCurrency ?? 'USD'].toLowerCase())
+const showInfo = ref(true)
+const showWarning = ref(true)
 
 async function onSubmit() {
   if (!validate()) return
-  operation.setDetails({
-    originBankId: values.originBankId,
-    sourceFundId: values.sourceFundId,
-    destinationAccount: {
-      bankId: values.bankId,
-      accountType: values.accountType,
-      accountNumber: values.accountNumber,
-    },
-  })
+  operation.setDetails({ ...values })
   await navigateTo('/operacion/transferencia')
 }
 </script>
 
 <template>
-  <form novalidate @submit.prevent="onSubmit">
-    <h1 class="text-2xl font-extrabold">Completa los datos de tu operación</h1>
-    <p class="mt-1 text-sm text-ink-500">Elige tus bancos y la cuenta donde recibirás tu dinero.</p>
+  <form v-if="operation.quote" class="mx-auto max-w-sm space-y-4" novalidate @submit.prevent="onSubmit">
+    <h1 class="mb-6 text-center text-lg font-bold">Completa los datos de tu operación</h1>
 
-    <fieldset class="mt-8 space-y-5">
-      <legend class="text-base font-extrabold">¿Desde qué banco nos envías tus {{ originCurrencyLabel }}?</legend>
-      <BaseSelect
-        v-model="values.originBankId"
-        label="Banco de origen"
-        placeholder="Selecciona tu banco"
-        :options="banks.map((b) => ({ value: b.id, label: b.name }))"
-        :error="errors.originBankId"
-        @blur="touch('originBankId')"
-      />
-      <BaseSelect
-        v-model="values.sourceFundId"
-        label="Origen de los fondos"
-        placeholder="Selecciona el origen"
-        :options="sourceFunds.map((s) => ({ value: s.id, label: s.name }))"
-        :error="errors.sourceFundId"
-        @blur="touch('sourceFundId')"
-      />
-    </fieldset>
+    <OperationQuoteSummary :quote="operation.quote" />
 
-    <hr class="my-8 border-ink-100" />
+    <Transition name="fade">
+      <BaseAlert v-if="showInfo" variant="info" dismissible @dismiss="showInfo = false">
+        Tiempo estimado de espera <strong>BCP, Interbank, BanBif y Pichincha:</strong> 15 minutos para el proceso de
+        validación. <strong>Otros bancos:</strong> 1 día hábil.
+      </BaseAlert>
+    </Transition>
 
-    <OperationBankAccountForm
-      v-model:bank-id="values.bankId"
-      v-model:account-type="values.accountType"
-      v-model:account-number="values.accountNumber"
-      :banks="banks"
-      :currency-label="destinationCurrencyLabel"
-      :errors="accountErrors"
-      @touch="touch"
+    <BaseSelect
+      v-model="values.originBankId"
+      label="¿Desde qué banco nos envías tu dinero?"
+      :options="bankOptions"
+      :error="errors.originBankId"
+      @blur="touch('originBankId')"
     />
 
-    <div class="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-      <BaseButton variant="ghost" to="/">Volver a cotizar</BaseButton>
-      <BaseButton type="submit">Continuar</BaseButton>
+    <OperationAccountPicker
+      v-model="values.destinationAccountId"
+      :currency="operation.quote.destinationCurrency"
+      :error="errors.destinationAccountId"
+      @touch="touch('destinationAccountId')"
+    />
+
+    <Transition name="fade">
+      <BaseAlert v-if="showWarning" variant="warning" dismissible @dismiss="showWarning = false">
+        Recuerda que las cuentas deben estar <strong>a tu nombre</strong>. Kambista no transfiere a cuentas de terceros.
+      </BaseAlert>
+    </Transition>
+
+    <BaseSelect
+      v-model="values.sourceFundId"
+      label="Origen de fondos"
+      :options="fundOptions"
+      :error="errors.sourceFundId"
+      @blur="touch('sourceFundId')"
+    />
+
+    <div class="pt-4">
+      <BaseButton type="submit" block :disabled="!isValid">Continuar</BaseButton>
     </div>
   </form>
 </template>
