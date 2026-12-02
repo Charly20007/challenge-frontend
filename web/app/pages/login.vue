@@ -3,19 +3,21 @@ import { DEMO_USER } from '~/services/auth.service'
 import { isEmail, required } from '~/utils/validators'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
-useHead({ title: 'Iniciar sesión · Kambista' })
+useHead({ title: 'Inicia sesión · Kambista' })
 
 const auth = useAuthStore()
 const route = useRoute()
 onMounted(auth.clearError)
 
-const { values, errors, touch, validate } = useForm(
+const { values, errors, isValid, touch, validate } = useForm(
   { email: '', password: '' },
   {
     email: [required('Ingresa tu correo'), isEmail],
     password: [required('Ingresa tu contraseña')],
   },
 )
+
+const forgotOpen = ref(false)
 
 async function onSubmit() {
   if (!validate()) return
@@ -34,17 +36,16 @@ function fillDemo() {
 
 <template>
   <div>
-    <h1 class="text-3xl font-extrabold">Inicia sesión</h1>
-    <p class="mt-2 text-sm text-ink-500">Ingresa a tu cuenta para cambiar al mejor precio.</p>
+    <h1 class="text-2xl font-bold">Inicia sesión</h1>
 
-    <form class="mt-8 space-y-5" novalidate @submit.prevent="onSubmit">
+    <form class="mt-6 space-y-4" novalidate @submit.prevent="onSubmit">
       <BaseInput
         v-model="values.email"
         label="Correo electrónico"
         type="email"
         inputmode="email"
         autocomplete="email"
-        placeholder="tucorreo@ejemplo.com"
+        placeholder="Escribe tu correo"
         :error="errors.email"
         @blur="touch('email')"
         @update:model-value="touch('email')"
@@ -54,11 +55,17 @@ function fillDemo() {
         label="Contraseña"
         type="password"
         autocomplete="current-password"
-        placeholder="Ingresa tu contraseña"
+        placeholder="Escribe tu contraseña"
         :error="errors.password"
         @blur="touch('password')"
       />
+      <p class="text-center">
+        <button type="button" class="text-[11px] text-ink-700 underline" @click="forgotOpen = true">¿Olvidaste tu contraseña?</button>
+      </p>
 
+      <Transition name="fade">
+        <BaseAlert v-if="forgotOpen" variant="info" message="La recuperación de contraseña no está disponible en esta demo." dismissible @dismiss="forgotOpen = false" />
+      </Transition>
       <Transition name="fade">
         <BaseAlert
           v-if="auth.error"
@@ -69,24 +76,23 @@ function fillDemo() {
         />
       </Transition>
 
-      <BaseButton type="submit" block :loading="auth.loading">Iniciar sesión</BaseButton>
+      <div class="pt-4">
+        <BaseButton type="submit" block :loading="auth.loading" :disabled="!isValid">Inicia sesión</BaseButton>
+      </div>
     </form>
 
-    <p class="mt-6 text-center text-sm text-ink-500">
-      ¿Aún no tienes cuenta?
-      <NuxtLink to="/registro" class="font-bold text-ink-900 underline decoration-mint-500 decoration-2 underline-offset-4">
-        Regístrate
-      </NuxtLink>
+    <p class="mt-6 text-center text-xs text-ink-700">
+      ¿No tienes cuenta?
+      <NuxtLink to="/registro" class="text-ink-900 underline">Regístrate aquí</NuxtLink>
     </p>
 
-    <BaseAlert
-      class="mt-8"
-      variant="info"
-      title="Cuenta de prueba"
-      :message="`${DEMO_USER.email} · ${DEMO_USER.password}`"
-    />
-    <button type="button" class="mt-2 text-xs font-semibold text-ink-500 underline" @click="fillDemo">
-      Usar cuenta de prueba
+    <button
+      type="button"
+      class="mt-10 w-full rounded-md border border-dashed border-ink-200 p-3 text-center text-[11px] text-ink-500 hover:bg-white"
+      @click="fillDemo"
+    >
+      Cuenta de prueba: <strong class="text-ink-900">{{ DEMO_USER.email }}</strong> · {{ DEMO_USER.password }}
+      <span class="mt-1 block font-semibold text-mint-700 underline">Usar cuenta de prueba</span>
     </button>
   </div>
 </template>
