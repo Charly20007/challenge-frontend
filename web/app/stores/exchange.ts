@@ -1,20 +1,33 @@
 import { defineStore } from 'pinia'
+import { couponService } from '~/services/coupon.service'
 import { toAPIError } from '~/services/errors'
 import { exchangeService } from '~/services/exchange.service'
 import type { APIError } from '~/types/api'
-import type { Currency, ExchangeRate, Quote } from '~/types/exchange'
+import type { Coupon, Currency, ExchangeRate, Quote } from '~/types/exchange'
 import { parseAmount } from '~/utils/format'
 
 export const MIN_AMOUNT = 1
 export const MAX_AMOUNT = 1_000_000
 const DEBOUNCE_MS = 350
 
+const round2 = (value: number) => Math.round(value * 100) / 100
+
+/** Monto que recibe el usuario con un tipo de cambio dado. */
+export function convert(amount: number, origin: Currency, rate: number) {
+  return round2(origin === 'PEN' ? amount / rate : amount * rate)
+}
+
 /** Cálculo local con el tipo de cambio vigente (mientras responde la API). */
 export function estimateExchange(amount: number, origin: Currency, rate: Pick<ExchangeRate, 'bid' | 'ask'>) {
   // PEN -> USD: Kambista te vende dólares (ask). USD -> PEN: te compra dólares (bid).
   const appliedRate = origin === 'PEN' ? rate.ask : rate.bid
-  const exchange = origin === 'PEN' ? amount / appliedRate : amount * appliedRate
-  return { rate: appliedRate, exchange: Math.round(exchange * 100) / 100 }
+  return { rate: appliedRate, exchange: convert(amount, origin, appliedRate) }
+}
+
+/** El cupón mejora el tipo de cambio a favor del usuario. */
+export function applyCouponRate(rate: number, origin: Currency, coupon: Coupon | null) {
+  if (!coupon || rate <= 0) return rate
+  return Number((origin === 'PEN' ? rate - coupon.rateImprovement : rate + coupon.rateImprovement).toFixed(3))
 }
 
 export const useExchangeStore = defineStore('exchange', () => {
@@ -27,11 +40,23 @@ export const useExchangeStore = defineStore('exchange', () => {
   const amountInput = ref('1000')
   const amount = computed(() => parseAmount(amountInput.value))
 
-  const exchange = ref(0)
-  const appliedRate = ref(0)
+  // Respuesta de la API (sin cupón)
+  const apiExchange = ref(0)
+  const apiRate = ref(0)
   const savings = ref<{ amount: string; currency: string } | null>(null)
   const calculating = ref(false)
   const calcError = ref<APIError | null>(null)
+
+  const coupon = ref<Coupon | null>(null)
+  const couponLoading = ref(false)
+  const couponError = ref<string | null>(null)
+
+  const appliedRate = computed(() => applyCouponRate(apiRate.value, originCurrency.value, coupon.value))
+  const exchange = computed(() =>
+    coupon.value && apiRate.value > 0 ? convert(amount.value, originCurrency.value, appliedRate.value) : apiExchange.value,
+  )
+  /** Koinks de demostración: 1 por cada dólar cambiado. */
+  const koinks = computed(() => Math.floor(originCurrency.value === 'USD' ? amount.value : exchange.value))
 
   const amountError = computed(() => {
     if (amount.value <= 0) return 'Ingresa un monto'
@@ -41,7 +66,7 @@ export const useExchangeStore = defineStore('exchange', () => {
   })
 
   const canOperate = computed(
-    () => !!rate.value && !amountError.value && !calculating.value && !calcError.value && exchange.value > 0,
+    () => !!rate.value && !amountError.value && !calculating.value && !calcError.value && apiExchange.value > 0,
   )
 
   const quote = computed<Quote>(() => ({
@@ -50,6 +75,8 @@ export const useExchangeStore = defineStore('exchange', () => {
     amount: amount.value,
     exchange: exchange.value,
     rate: appliedRate.value,
+    baseRate: apiRate.value,
+    couponCode: coupon.value?.code ?? null,
   }))
 
   async function fetchRate() {
@@ -71,21 +98,16 @@ export const useExchangeStore = defineStore('exchange', () => {
     controller?.abort()
     if (amountError.value) {
       calculating.value = false
-      exchange.value = 0
+      apiExchange.value = 0
       return
     }
     controller = new AbortController()
     const { signal } = controller
     try {
-      const result = await exchangeService.calculate(
-        originCurrency.value,
-        destinationCurrency.value,
-        amount.value,
-        signal,
-      )
+      const result = await exchangeService.calculate(originCurrency.value, destinationCurrency.value, amount.value, signal)
       if (signal.aborted) return
-      exchange.value = result.exchange
-      appliedRate.value = result.rate
+      apiExchange.value = result.exchange
+      apiRate.value = result.rate
       savings.value = result.savings
       rate.value = rate.value ? { ...rate.value, ...result.tc } : rate.value
       calcError.value = result.data.operate
@@ -104,10 +126,10 @@ export const useExchangeStore = defineStore('exchange', () => {
     calcError.value = null
     if (rate.value && !amountError.value) {
       const estimate = estimateExchange(amount.value, originCurrency.value, rate.value)
-      exchange.value = estimate.exchange
-      appliedRate.value = estimate.rate
+      apiExchange.value = estimate.exchange
+      apiRate.value = estimate.rate
     } else {
-      exchange.value = 0
+      apiExchange.value = 0
     }
     calculating.value = !amountError.value
     clearTimeout(timer)
@@ -119,9 +141,40 @@ export const useExchangeStore = defineStore('exchange', () => {
     scheduleCalculation()
   }
 
+  function setOriginCurrency(currency: Currency) {
+    if (currency === originCurrency.value) return
+    originCurrency.value = currency
+    scheduleCalculation()
+  }
+
   function swapCurrencies() {
     originCurrency.value = destinationCurrency.value
     scheduleCalculation()
+  }
+
+  async function applyCoupon(code: string): Promise<boolean> {
+    if (!code.trim()) {
+      couponError.value = 'Ingresa un cupón'
+      return false
+    }
+    couponLoading.value = true
+    couponError.value = null
+    try {
+      const response = await couponService.validate(code)
+      if (!response.success) {
+        couponError.value = response.data.message
+        return false
+      }
+      coupon.value = response.data
+      return true
+    } finally {
+      couponLoading.value = false
+    }
+  }
+
+  function removeCoupon() {
+    coupon.value = null
+    couponError.value = null
   }
 
   async function init() {
@@ -141,14 +194,21 @@ export const useExchangeStore = defineStore('exchange', () => {
     exchange,
     appliedRate,
     savings,
+    koinks,
     calculating,
     calcError,
+    coupon,
+    couponLoading,
+    couponError,
     canOperate,
     quote,
     init,
     fetchRate,
     calculate,
     setAmount,
+    setOriginCurrency,
     swapCurrencies,
+    applyCoupon,
+    removeCoupon,
   }
 })
