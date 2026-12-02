@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { colors } from '@/constants/theme'
 
@@ -7,16 +7,23 @@ interface HeaderProps {
   title: string
   subtitle?: string
   back?: boolean
+  /** Destino si no hay historial (p. ej. al abrir la pantalla por deep link). */
+  fallbackHref?: Href
 }
 
-export function Header({ title, subtitle, back = true }: HeaderProps) {
+export function Header({ title, subtitle, back = true, fallbackHref = '/' }: HeaderProps) {
+  function goBack() {
+    if (router.canGoBack()) router.back()
+    else router.replace(fallbackHref)
+  }
+
   return (
     <View className="mb-6">
-      {back && router.canGoBack() ? (
+      {back ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Volver"
-          onPress={() => router.back()}
+          onPress={goBack}
           hitSlop={10}
           className="mb-4 h-10 w-10 items-center justify-center rounded-full bg-white"
         >

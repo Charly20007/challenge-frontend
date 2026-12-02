@@ -2,6 +2,8 @@
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // La app usa siempre tema claro; 'class' evita que NativeWind siga el modo del sistema
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

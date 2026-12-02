@@ -22,12 +22,11 @@ const STYLES: Record<Variant, { box: string; text: string; icon: keyof typeof Io
 export function AlertBanner({ title, message, variant = 'error', onDismiss, className = '' }: AlertBannerProps) {
   const style = STYLES[variant]
   return (
-    <Animated.View
-      entering={FadeIn.duration(200)}
-      exiting={FadeOut.duration(150)}
-      accessibilityRole={variant === 'error' ? 'alert' : 'summary'}
-      className={`flex-row items-start gap-3 rounded-2xl border p-4 ${style.box} ${className}`}
-    >
+    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
+      <View
+        accessibilityRole={variant === 'error' ? 'alert' : 'summary'}
+        className={`flex-row items-start gap-3 rounded-2xl border p-4 ${style.box} ${className}`}
+      >
       <Ionicons name={style.icon} size={20} color={style.color} />
       <View className="flex-1">
         {title ? <Text className={`text-sm font-bold ${style.text}`}>{title}</Text> : null}
@@ -38,6 +37,7 @@ export function AlertBanner({ title, message, variant = 'error', onDismiss, clas
           <Ionicons name="close" size={18} color={style.color} />
         </Pressable>
       ) : null}
+      </View>
     </Animated.View>
   )
 }
