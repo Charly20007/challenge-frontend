@@ -1,127 +1,50 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import { router } from 'expo-router'
-import { useEffect, useMemo } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
 import { View } from 'react-native'
 import { FormTextField } from '@/components/form/FormTextField'
-import { AlertBanner, Button, Checkbox, Header, Screen, SegmentedControl } from '@/components/ui'
-import { buildRegisterSchema, type RegisterForm } from '@/schemas/auth.schema'
+import { AlertBanner, Button, Header, Screen, Text } from '@/components/ui'
+import { credentialsSchema, type CredentialsForm } from '@/schemas/auth.schema'
 import { useAuthStore } from '@/store/auth.store'
-import type { DocumentType } from '@/types/auth'
-import { maskDate, onlyDigits } from '@/utils/format'
-import { DOCUMENT_RULES } from '@/utils/validation'
 
-const DOCUMENT_OPTIONS: { value: DocumentType; label: string }[] = [
-  { value: 'DNI', label: 'DNI' },
-  { value: 'CE', label: 'CE' },
-  { value: 'PASAPORTE', label: 'Pasaporte' },
-]
-
+/** Paso previo al onboarding: correo y contraseña de la nueva cuenta. */
 export default function RegisterScreen() {
-  const { register, loading, error, clearError } = useAuthStore()
-  const schema = useMemo(() => buildRegisterSchema(), [])
-  const { control, handleSubmit, setValue, getFieldState, formState } = useForm<RegisterForm>({
-    resolver: yupResolver(schema),
+  const { startRegistration, loading, error, clearError } = useAuthStore()
+  const { control, handleSubmit, formState } = useForm<CredentialsForm>({
+    resolver: yupResolver(credentialsSchema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      documentType: 'DNI',
-      documentNumber: '',
-      birthDate: '',
-      phone: '',
-      email: '',
-      password: '',
-      acceptTerms: false,
-    },
+    defaultValues: { email: '', password: '', confirmPassword: '' },
   })
-
-  const documentType = useWatch({ control, name: 'documentType' })
-  const [documentNumber, phone, email] = useWatch({ control, name: ['documentNumber', 'phone', 'email'] })
-  const documentRule = DOCUMENT_RULES[documentType]
 
   useEffect(() => clearError, [clearError])
 
-  // Al corregir el dato rechazado por la API, se oculta el error
-  useEffect(() => {
-    if (error) clearError()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentNumber, phone, email])
-
-  const apiFieldError = (name: 'DUPLICATE_DNI' | 'INVALID_PHONE' | 'DUPLICATE_EMAIL') =>
-    error?.data.name === name ? error.data.message : null
-
-  const onSubmit = handleSubmit(async ({ acceptTerms: _acceptTerms, ...payload }) => {
-    const ok = await register(payload)
-    if (ok) router.replace('/onboarding/success')
+  const onSubmit = handleSubmit(async ({ email, password }) => {
+    const ok = await startRegistration({ email, password })
+    if (ok) router.push('/personal-data')
   })
 
   return (
     <Screen
-      edges={['top']}
-      footer={<Button title="Crear cuenta" onPress={onSubmit} loading={loading} testID="register-submit" />}
+      background="white"
+      edges={['top', 'bottom']}
+      header={<Header title="Crea tu cuenta" fallbackHref="/login" />}
+      footer={<Button title="Continuar" onPress={onSubmit} loading={loading} disabled={!formState.isValid} testID="register-continue" />}
     >
-      <Header fallbackHref="/login" title="Completa tus datos personales" subtitle="Los necesitamos para validar tu identidad y registrar tus operaciones." />
-
-      <View className="gap-5">
-        <FormTextField control={control} name="firstName" label="Nombres" placeholder="Ej. María José" autoComplete="given-name" />
-        <FormTextField control={control} name="lastName" label="Apellidos" placeholder="Ej. Pérez Gómez" autoComplete="family-name" />
-
-        <Controller
-          control={control}
-          name="documentType"
-          render={({ field: { value, onChange } }) => (
-            <SegmentedControl
-              label="Tipo de documento"
-              value={value}
-              options={DOCUMENT_OPTIONS}
-              onChange={(type) => {
-                onChange(type)
-                setValue('documentNumber', '', { shouldValidate: getFieldState('documentNumber').isTouched })
-              }}
-            />
-          )}
-        />
-        <FormTextField
-          control={control}
-          name="documentNumber"
-          label="Número de documento"
-          placeholder={documentType === 'PASAPORTE' ? '8 a 15 caracteres' : `${documentRule.maxLength} dígitos`}
-          keyboardType={documentType === 'PASAPORTE' ? 'default' : 'number-pad'}
-          autoCapitalize="characters"
-          formatter={(v) =>
-            documentType === 'PASAPORTE' ? v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15) : onlyDigits(v, documentRule.maxLength)
-          }
-          apiError={apiFieldError('DUPLICATE_DNI')}
-        />
-        <FormTextField
-          control={control}
-          name="birthDate"
-          label="Fecha de nacimiento"
-          placeholder="DD/MM/AAAA"
-          keyboardType="number-pad"
-          formatter={maskDate}
-        />
-        <FormTextField
-          control={control}
-          name="phone"
-          label="Celular"
-          placeholder="9 dígitos"
-          keyboardType="phone-pad"
-          formatter={(v) => onlyDigits(v, 9)}
-          autoComplete="tel"
-          apiError={apiFieldError('INVALID_PHONE')}
-        />
+      <Text className="mb-6 text-center text-sm text-ink-900">
+        Crea tu cuenta para <Text className="font-bold">empezar a cambiar</Text>
+      </Text>
+      <View className="gap-4">
         <FormTextField
           control={control}
           name="email"
           label="Correo electrónico"
-          placeholder="tucorreo@ejemplo.com"
+          placeholder="Escribe tu correo"
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
-          apiError={apiFieldError('DUPLICATE_EMAIL')}
+          apiError={error?.data.name === 'DUPLICATE_EMAIL' ? error.data.message : null}
         />
         <FormTextField
           control={control}
@@ -131,20 +54,17 @@ export default function RegisterScreen() {
           secureTextEntry
           autoComplete="new-password"
         />
-        <Controller
+        <FormTextField
           control={control}
-          name="acceptTerms"
-          render={({ field: { value, onChange }, fieldState }) => (
-            <Checkbox
-              label="Acepto los términos y condiciones y la política de privacidad."
-              checked={value}
-              onChange={onChange}
-              error={fieldState.error?.message ?? (formState.isSubmitted && !value ? 'Debes aceptar los términos y condiciones' : null)}
-            />
-          )}
+          name="confirmPassword"
+          label="Confirma tu contraseña"
+          placeholder="Vuelve a escribir tu contraseña"
+          secureTextEntry
+          autoComplete="new-password"
         />
-
-        {error ? <AlertBanner title={error.data.title} message={error.data.message} onDismiss={clearError} /> : null}
+        {error && error.data.name !== 'DUPLICATE_EMAIL' ? (
+          <AlertBanner title={error.data.title} message={error.data.message} onDismiss={clearError} />
+        ) : null}
       </View>
     </Screen>
   )

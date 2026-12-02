@@ -7,6 +7,14 @@ export const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: 'CHECKING', label: 'Corriente' },
 ]
 
+export const PREVIOUS_EXCHANGE_PLACES = [
+  'Banco',
+  'Casa de cambio',
+  'Cambista en la calle',
+  'Otra casa de cambio online',
+  'Es mi primera vez',
+]
+
 export const catalogService = {
   getBanks: (): Bank[] => banks as Bank[],
   getSourceFunds: (): SourceFund[] => sourceFunds as SourceFund[],

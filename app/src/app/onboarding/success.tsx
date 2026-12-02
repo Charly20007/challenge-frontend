@@ -1,48 +1,32 @@
-import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
-import { Text, View } from 'react-native'
-import Animated, { ZoomIn, FadeInUp } from 'react-native-reanimated'
-import { Button, Card, Screen } from '@/components/ui'
-import { colors } from '@/constants/theme'
+import { View } from 'react-native'
+import Animated, { FadeInUp, ZoomIn } from 'react-native-reanimated'
+import { Illustration } from '@/components/illustrations/Illustration'
+import { Button, Screen, Text } from '@/components/ui'
 import { useAuthStore } from '@/store/auth.store'
 
 export default function RegisterSuccessScreen() {
   const user = useAuthStore((s) => s.user)
 
-  const rows = [
-    { label: 'Nombre', value: `${user?.firstName ?? ''} ${user?.lastName ?? ''}` },
-    { label: user?.documentType ?? 'Documento', value: user?.documentNumber ?? '' },
-    { label: 'Celular', value: user?.phone ?? '' },
-    { label: 'Correo', value: user?.email ?? '' },
-  ]
-
   return (
-    <Screen edges={['top', 'bottom']} footer={<Button title="Empezar a cambiar" onPress={() => router.replace('/')} />}>
-      <View className="flex-1 items-center justify-center py-8">
+    <Screen background="white" edges={['top', 'bottom']}>
+      <Text accessibilityRole="header" className="mt-3 text-center text-[13px] font-bold text-ink-900">
+        Perfil creado con éxito
+      </Text>
+      <View className="flex-1 items-center justify-center px-2">
         <Animated.View entering={ZoomIn.springify().damping(12)}>
-          <View className="h-28 w-28 items-center justify-center rounded-full bg-mint-100">
-            <Ionicons name="checkmark-circle" size={72} color={colors.mint600} />
-          </View>
+          <Illustration kind="phone" size={120} />
         </Animated.View>
         <Animated.View entering={FadeInUp.delay(200)} style={{ marginTop: 32, alignItems: 'center' }}>
-          <Text accessibilityRole="header" className="text-center text-3xl font-extrabold text-ink-900">
-            ¡Registro exitoso!
+          <Text className="text-center text-lg font-bold leading-6 text-ink-900">
+            ¡Felicitaciones {user?.firstName},{'\n'}tu perfil ha sido creado!
           </Text>
-          <Text className="mt-3 text-center text-sm leading-5 text-ink-500">
-            Hola {user?.firstName}, tus datos fueron registrados correctamente. Ya puedes realizar tu primera operación.
+          <Text className="mt-4 text-center text-xs text-ink-700">
+            Ya puedes empezar a <Text className="italic">Kambiar</Text> con{'\n'}la mejor tasa del mercado
           </Text>
         </Animated.View>
-        <Animated.View entering={FadeInUp.delay(350)} style={{ marginTop: 32, width: '100%' }}>
-          <Card className="gap-3">
-            {rows.map((row) => (
-              <View key={row.label} className="flex-row justify-between gap-4">
-                <Text className="text-sm text-ink-500">{row.label}</Text>
-                <Text numberOfLines={1} className="flex-1 text-right text-sm font-semibold text-ink-900">
-                  {row.value}
-                </Text>
-              </View>
-            ))}
-          </Card>
+        <Animated.View entering={FadeInUp.delay(350)} style={{ marginTop: 40, width: '100%' }}>
+          <Button title="Continuar" onPress={() => router.replace('/')} testID="onboarding-continue" />
         </Animated.View>
       </View>
     </Screen>

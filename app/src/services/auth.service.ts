@@ -15,8 +15,8 @@ type StoredUser = User & { password: string }
 
 export const DEMO_USER: StoredUser = {
   id: 'demo',
-  firstName: 'Usuario',
-  lastName: 'Demo',
+  fullName: 'Usuario Ejemplo',
+  firstName: 'Ejemplo',
   email: 'demo@kambista.com',
   password: 'Kambista123',
   documentType: 'DNI',
@@ -54,10 +54,11 @@ export const authService = {
     if (users.some((u) => u.email === email)) {
       return apiError('DUPLICATE_EMAIL', 'Correo en uso', 'Ya existe una cuenta registrada con este correo.')
     }
+    const fullName = payload.fullName.trim().replace(/\s+/g, ' ')
     const user: StoredUser = {
       id: randomId('U-'),
-      firstName: payload.firstName.trim(),
-      lastName: payload.lastName.trim(),
+      fullName,
+      firstName: fullName.split(' ')[0] ?? fullName,
       email,
       password: payload.password,
       documentType: payload.documentType,
@@ -66,5 +67,11 @@ export const authService = {
     }
     users.push(user)
     return { success: true, data: toPublicUser(user) }
+  },
+
+  /** Indica si el correo ya existe (para validar antes de pedir los datos personales). */
+  async isEmailTaken(email: string): Promise<boolean> {
+    await delay(300)
+    return users.some((u) => u.email === email.trim().toLowerCase())
   },
 }
