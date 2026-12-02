@@ -1,4 +1,5 @@
-// Silencia advertencias de animaciones nativas en el entorno de pruebas
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'))
+
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
