@@ -48,6 +48,8 @@ Desarrollar una aplicación web de cambio de divisas siguiendo el diseño propor
 
 # ✅ Solución
 
+La interfaz sigue el [Figma de la prueba web](https://www.figma.com/design/CkUU2J5WZNACGQVy3vFr45/Untitled?node-id=0-1&p=f&t=3p9NiX4qWDMnL8g9-0): login dividido con beneficios, onboarding, panel con menú lateral, calculadora, flujo de 3 pasos con modal de cuentas y panel lateral para agregar cuentas.
+
 ## 🚀 Ejecución
 
 Requisitos: **Node.js ^22.21 / ^24.11** (Nuxt 4 muestra una advertencia con versiones anteriores) y npm.
@@ -72,22 +74,29 @@ Variables de entorno (opcional, ver `.env.example`): `NUXT_KAMBISTA_API_BASE`.
 
 | Caso | Dato |
 |------|------|
-| Cuenta demo | `demo@kambista.com` / `Kambista123` |
+| Cuenta demo | `demo@kambista.com` / `Kambista123` (botón "Usar cuenta de prueba" en el login) |
 | DNI duplicado (`DUPLICATE_DNI`) | `12345678` |
 | Celular inválido (`INVALID_PHONE`) | `999999999` |
+| Cupón | `MICASA21` (mejora el tipo de cambio en 0.011) |
 
-Los usuarios que se registran se guardan en `localStorage` y pueden iniciar sesión después.
+Los usuarios registrados se guardan en `localStorage` y pueden iniciar sesión después.
 
-## 🧭 Flujo
+## 🧭 Pantallas (según el Figma)
 
-1. **`/`** Calculadora: tipo de cambio de compra/venta, cálculo en tiempo real, inversión de monedas.
-2. **`/login`** y **`/registro`** → **`/registro/exito`**: autenticación y onboarding simulados.
-3. **`/operacion`**: banco de origen, origen de fondos y cuenta de destino (banco, tipo y número).
-4. **`/operacion/transferencia`**: cuenta de Kambista según el banco elegido (o CCI si es interbancaria).
-5. **`/operacion/voucher`**: número de operación + archivo (arrastrar y soltar, PNG/JPG/WEBP/PDF, máx. 5 MB).
-6. **`/operacion/exito`**: resumen de la operación creada.
+| Ruta | Pantalla |
+|------|----------|
+| `/login` | Inicia sesión (pantalla dividida con los 3 pasos de Kambista) |
+| `/registro` | Crea tu cuenta (correo y contraseña) |
+| `/registro/datos` | **Completa tus datos**: nombres, tipo y número de documento, celular, fecha de nacimiento, términos y política de datos |
+| `/registro/exito` | ¡Felicitaciones, tu perfil ha sido creado! |
+| `/` | **Inicio**: menú lateral, horario, Koinks y calculadora (Compra/Venta, inversión, ahorro estimado, cupón) |
+| `/historial`, `/cuentas` | Historial de operaciones y cuentas bancarias |
+| `/operacion` | **Completa** los datos: resumen, banco de origen, cuenta destino (modal "Cuentas Soles/Dólares" + panel "Agregar cuenta") y origen de fondos |
+| `/operacion/transferencia` | **Transfiere** a Kambista: hora límite del tipo de cambio y datos copiables |
+| `/operacion/constancia` | **Envía tu constancia** (imagen, Word o PDF, máx. 10 MB) |
+| `/operacion/exito` | ¡Constancia enviada! |
 
-Las rutas de operación requieren sesión (`middleware/auth`) y no permiten saltarse pasos (`middleware/operation-step`).
+Las rutas privadas requieren sesión (`middleware/auth`), "Completa tus datos" requiere el paso anterior (`middleware/registration`) y la operación no permite saltarse pasos (`middleware/operation-step`).
 
 ## 🗂️ Estructura
 
@@ -95,37 +104,40 @@ Las rutas de operación requieren sesión (`middleware/auth`) y no permiten salt
 web/
 ├── app/
 │   ├── components/
-│   │   ├── base/         # UI reutilizable: botón, input, select, alertas, card
-│   │   ├── app/          # Header y logo
-│   │   ├── exchange/     # Calculadora y sus piezas
-│   │   └── operation/    # Stepper, formulario de cuenta, voucher, resumen
-│   ├── composables/      # useForm: validación en tiempo real
-│   ├── data/             # Cuentas de Kambista (ficticias)
-│   ├── layouts/          # default y auth
-│   ├── middleware/       # auth, guest, operation-step
-│   ├── pages/            # Rutas (file-based routing)
-│   ├── services/         # Acceso a datos: API, mocks y normalización de errores
-│   ├── stores/           # Pinia: auth, exchange, operation
-│   ├── types/            # Contratos de dominio y de API
-│   └── utils/            # Validadores y formateadores (funciones puras)
-├── server/api/exchange/  # Proxy a la API de Kambista
-├── test/                 # Vitest: unit (node) y nuxt (runtime de Nuxt)
-└── e2e/                  # Playwright
+│   │   ├── base/          # Botón, input, select, checkbox, alertas, modal y drawer
+│   │   ├── app/           # Logo, íconos, menú lateral, barra superior, botón de ayuda
+│   │   ├── exchange/      # Calculadora
+│   │   ├── operation/     # Stepper, resumen, selector y alta de cuentas, constancia
+│   │   └── illustration/
+│   ├── composables/       # useForm: validación en tiempo real
+│   ├── data/              # Cuentas de Kambista (demo) y tiempos de espera
+│   ├── layouts/           # auth (dividido), onboarding, default (panel) y operation
+│   ├── middleware/        # auth, guest, registration, operation-step
+│   ├── pages/
+│   ├── services/          # API, mocks (auth, cupones, operación) y normalización de errores
+│   ├── stores/            # Pinia: auth, exchange, accounts, operation
+│   ├── types/
+│   └── utils/             # Validadores y formateadores (funciones puras)
+├── server/api/exchange/   # Proxy a la API de Kambista
+├── test/                  # Vitest: unit (node) y nuxt (runtime de Nuxt)
+└── e2e/                   # Playwright
 ```
 
 ## 🧠 Decisiones técnicas
 
-- **Proxy en el servidor de Nuxt (`server/api/exchange/*`)**: el navegador nunca llama directamente a `api.kambista.com`. Evita problemas de CORS en producción, valida los parámetros y convierte cualquier fallo al contrato `APIError` (`SERVER_ERROR`).
-- **Capas separadas**: las páginas solo orquestan; la lógica vive en *stores* (estado), *services* (datos) y *utils* (funciones puras). Cambiar un mock por una API real solo toca el *service*.
-- **Calculadora en tiempo real**: al escribir se muestra al instante una estimación local con el tipo de cambio vigente (venta para PEN→USD, compra para USD→PEN) y, con *debounce* de 350 ms, se confirma con `/calculates`. Las peticiones anteriores se cancelan con `AbortController` para evitar respuestas desordenadas. El tipo de cambio se refresca cada 60 s.
-- **Errores de API tipados**: todos los servicios devuelven `APIResponse<T>` (`success: true | false`). `toAPIError` normaliza errores de red/fetch. Los errores asociados a un campo (`DUPLICATE_DNI`, `INVALID_PHONE`) se muestran tanto en el campo como en una alerta, y se limpian al corregirlo.
-- **Validación propia (`useForm` + validadores puros)**: muestra el error desde que el usuario modifica o abandona el campo, o al enviar. Los inputs además filtran lo que se puede escribir (solo dígitos en DNI/CE, celular y cuenta; alfanumérico en pasaporte).
-- **Sesión en cookie (`useCookie`)**: así los middleware funcionan igual en SSR y en cliente.
-- **Accesibilidad**: labels asociados, `aria-invalid`/`aria-describedby`, `role="alert"` en errores, foco visible y respeto de `prefers-reduced-motion`.
-- **Animaciones**: transiciones entre páginas, aparición de errores, giro del botón de invertir, progreso del stepper y check animado en las vistas de éxito.
-- **Diseño**: la interfaz sigue la identidad de Kambista (azul oscuro y verde menta) con Tailwind CSS v4 y *design tokens* centralizados en `app/assets/css/main.css`, de modo que ajustar colores, tipografía o sombras a los valores exactos del Figma se hace en un solo lugar.
+- **Fidelidad al Figma**: colores, tipografía (Montserrat) y sombras están en *design tokens* de Tailwind v4 (`app/assets/css/main.css`). Cada pantalla replica la estructura del Figma: login dividido, panel con menú lateral, modal de cuentas con cabecera oscura y panel lateral de dos columnas para agregar cuentas.
+- **Proxy en el servidor de Nuxt (`server/api/exchange/*`)**: el navegador nunca llama directamente a `api.kambista.com`, así se evitan problemas de CORS. El proxy valida los parámetros y convierte cualquier fallo al contrato `APIError`.
+- **Registro en dos pasos**: como "Completa tus datos" no pide correo ni contraseña, se piden antes en "Crea tu cuenta". Quedan en el store hasta enviar los datos personales, que es donde se simulan `DUPLICATE_DNI` / `INVALID_PHONE`. Esos errores se muestran en su campo y en una alerta.
+- **Calculadora en tiempo real**: estimación local inmediata (venta para PEN→USD, compra para USD→PEN) confirmada con `/calculates`, con *debounce* de 350 ms y `AbortController`. El tipo de cambio se refresca cada 60 s.
+- **Cupón (simulado)**: `MICASA21` mejora el tipo de cambio a favor del usuario. El resumen muestra el tipo de cambio anterior tachado, como en el Figma. Los Koinks son de demostración.
+- **Cuentas reutilizables**: las cuentas creadas en "Cuentas bancarias" o desde la operación se eligen en el modal "Cuentas Soles/Dólares", filtradas por la moneda que se recibe. Una cuenta nueva queda seleccionada.
+- **Validación propia (`useForm` + validadores puros)**: el error aparece al modificar o abandonar el campo. Los botones principales se habilitan solo con el formulario válido.
+- **Sesión en cookie (`useCookie`)**: los middleware funcionan igual en SSR y en cliente.
+- **Accesibilidad**: labels asociados, `aria-invalid`/`aria-describedby`, `role="alert"`, diálogos con `aria-modal`, tabs con `aria-selected` y foco visible.
+- **Animaciones**: transiciones entre páginas, avisos, modal, panel lateral, giro del botón de invertir y pantallas de éxito. Se respeta `prefers-reduced-motion`.
+- **Fuera del alcance**: las opciones del menú lateral sin pantalla (Regala y gana, beneficios, alertas, Kambi Koinks, ayuda) y el botón de WhatsApp son decorativos. Las ilustraciones 3D del Figma se reemplazaron por íconos.
 
 ## 🧪 Tests
 
-- **Vitest (54 tests)**: validadores, formateadores, servicio de auth (incluye `DUPLICATE_DNI` e `INVALID_PHONE`), normalización de errores, stores de cambio y operación (debounce, inversión, errores), `useForm` y `BaseInput`.
-- **Playwright (9 escenarios × escritorio y móvil)**: calculadora, login, registro con errores de API, mayoría de edad y una operación completa de principio a fin. La API de tipo de cambio se mockea con `page.route` para que los resultados sean deterministas.
+- **Vitest (65 tests)**: validadores, formateadores, servicios simulados (auth, cupones, errores), cuentas de Kambista, stores de auth (registro en dos pasos), cambio (debounce, Compra/Venta, cupón, errores) y operación (historial), `useForm` y `BaseInput`.
+- **Playwright (11 escenarios × escritorio y móvil)**: redirección sin sesión, login, registro con errores de API, mayoría de edad, calculadora con cupón y una operación completa (incluye el modal de cuentas y el panel "Agregar cuenta") hasta verla en el historial. La API de tipo de cambio se mockea con `page.route`.
