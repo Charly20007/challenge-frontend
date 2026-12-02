@@ -88,6 +88,8 @@ Generar y adjuntar un archivo APK usando EAS Build.
 
 # ✅ Solución
 
+La interfaz sigue el [Figma de la prueba](https://www.figma.com/design/0r7lOY04Vv3Ht9UJItO7yX/Prueba?node-id=0-1&node-type=canvas&t=xY3A9Vp4Xe4zmQCW-0): tipografía Montserrat, colores, tamaños, textos y flujos de cada pantalla.
+
 ## 🚀 Ejecución
 
 Requisitos: Node.js ≥ 22, npm y la app **Expo Go** (SDK 58) o un emulador Android / simulador iOS.
@@ -112,9 +114,10 @@ Variable de entorno opcional: `EXPO_PUBLIC_API_URL` (por defecto `https://api.ka
 
 | Caso | Dato |
 |------|------|
-| Cuenta demo | `demo@kambista.com` / `Kambista123` (también se puede tocar "Cuenta de prueba" en el login) |
+| Cuenta demo | `demo@kambista.com` / `Kambista123` (o toca "Cuenta de prueba" en el login) |
 | DNI duplicado (`DUPLICATE_DNI`) | `12345678` |
 | Celular inválido (`INVALID_PHONE`) | `999999999` |
+| Cupón de descuento | `MICASA21` (mejora el tipo de cambio en 0.011) |
 
 ## 📦 APK
 
@@ -128,66 +131,76 @@ eas build -p android --profile preview
 
 Al terminar, EAS entrega el enlace de descarga del `.apk`.
 
-## 🧭 Navegación
+## 🧭 Pantallas (según el Figma)
+
+| Sección | Pantallas |
+|---------|-----------|
+| Autenticación | Inicia sesión (correo, contraseña con ojo, recordarme, ¿olvidaste tu contraseña?) |
+| Onboarding | Crea tu cuenta (correo y contraseña) → **Completa tus datos** (nombres, tipo y número de documento, celular, fecha de nacimiento, dónde cambiabas antes, términos y política de datos) → Perfil creado con éxito |
+| Inicio | Calculadora con pestañas **Compra / Venta**, montos, inversión de monedas, ahorro estimado, Koins, cupón y aviso de tipo de cambio preferencial |
+| Transacciones | **Completa** (resumen, banco de origen, cuenta destino, origen de fondos) → **Transfiere** (datos de Kambista copiables y hora límite del tipo de cambio) → **Constancia** (archivo de la transferencia) → ¡Constancia enviada! |
+| Cuentas | Mis cuentas y "Agregar cuenta" como hoja inferior (tipo, entidad financiera, moneda, número, alias, declaración de titularidad) |
+| Bottom Bar | Inicio · Historial (mis operaciones) · Cuentas · Koinks · Perfil |
 
 ```
 src/app/
-├── _layout.tsx            # Stack raíz con Stack.Protected (rutas públicas / privadas)
-├── (auth)/                # Solo sin sesión
+├── _layout.tsx               # Stack raíz con Stack.Protected y carga de fuentes
+├── (auth)/                   # Solo sin sesión
 │   ├── login.tsx
-│   └── register.tsx       # Datos personales (onboarding)
-├── onboarding/success.tsx # Registro exitoso
-├── (tabs)/                # Bottom Bar
-│   ├── index.tsx          # Calculadora PEN ↔ USD
-│   ├── accounts.tsx       # Mis cuentas bancarias
-│   └── profile.tsx        # Perfil y cierre de sesión
-├── accounts/new.tsx       # Agregar cuenta (modal)
-└── operation/             # Crear operación
-    ├── details.tsx        # Bancos, origen de fondos y cuenta destino
-    ├── transfer.tsx       # Datos de la cuenta de Kambista
-    ├── voucher.tsx        # Adjuntar voucher
-    └── success.tsx        # Transacción creada
+│   ├── register.tsx          # Crea tu cuenta
+│   └── personal-data.tsx     # Completa tus datos
+├── onboarding/success.tsx    # Perfil creado con éxito
+├── (tabs)/                   # Bottom Bar
+│   ├── index.tsx             # Inicio / calculadora
+│   ├── history.tsx           # Mis operaciones
+│   ├── accounts.tsx          # Mis cuentas
+│   ├── koinks.tsx
+│   └── profile.tsx
+├── accounts/new.tsx          # Agregar cuenta (hoja inferior)
+└── operation/                # Completa → Transfiere → Constancia → Enviada
 ```
-
-`Stack.Protected` redirige automáticamente según haya sesión o no, así que no hace falta lógica de redirección en cada pantalla.
 
 ## 🗂️ Estructura
 
 ```
 src/
-├── app/          # Rutas (Expo Router)
+├── app/            # Rutas (Expo Router)
 ├── components/
-│   ├── ui/       # Button, TextField, SelectField (bottom sheet), SegmentedControl, AlertBanner...
-│   ├── form/     # Campos conectados a React Hook Form
-│   ├── exchange/ # Calculadora
-│   ├── accounts/ # Tarjeta de cuenta
-│   └── operation/# Stepper, resumen, filas copiables
-├── schemas/      # Esquemas Yup (login, registro, cuenta, operación, voucher)
-├── services/     # Axios + API de Kambista, mocks de auth/operación, catálogos
-├── store/        # Zustand: auth, exchange, accounts, operation
-├── types/        # Contratos de dominio y de API
-└── utils/        # Formateo y validaciones puras
+│   ├── ui/         # Text (Montserrat), Button, TextField, SelectField + BottomSheet, Checkbox, AlertBanner...
+│   ├── form/       # Campos conectados a React Hook Form
+│   ├── exchange/   # Calculadora
+│   ├── accounts/   # Tarjeta de cuenta
+│   ├── operation/  # Stepper de 3 pasos, resumen y datos copiables
+│   └── illustrations/
+├── constants/      # Colores y fuentes del Figma
+├── schemas/        # Esquemas Yup
+├── services/       # Axios + API de Kambista, mocks de auth, cupones y operación, catálogos
+├── store/          # Zustand: auth, exchange, accounts, operation
+├── types/          # Contratos de dominio y de API
+└── utils/          # Formateo y validaciones puras
 ```
 
 ## 🧠 Decisiones técnicas
 
-- **Expo Router + `Stack.Protected`**: la autenticación decide qué grupo de rutas existe. Al iniciar o cerrar sesión, la navegación se ajusta sola.
-- **Zustand con selectores**: cada componente se suscribe solo a lo que usa (`useExchangeStore((s) => s.exchange)`), evitando renders innecesarios. Los valores derivados (`selectQuote`, `selectCanOperate`) viven junto al store.
-- **Calculadora en tiempo real**: al escribir se muestra al instante una estimación local con el tipo de cambio vigente (venta para PEN→USD, compra para USD→PEN). Luego, con *debounce* de 350 ms, se confirma con `/calculates`. Las peticiones anteriores se cancelan con `AbortController`. El tipo de cambio se refresca cada 60 s mientras la pantalla está enfocada (`useFocusEffect`).
-- **Axios con interceptor**: toda respuesta con error se normaliza al contrato `APIError` (`SERVER_ERROR` y un mensaje de "Sin conexión" para fallos de red).
-- **React Hook Form + Yup** en modo `onTouched` / `reValidateMode: onChange`: el error aparece al salir del campo y luego se actualiza en tiempo real. Los errores de API ligados a un campo (`DUPLICATE_DNI`, `INVALID_PHONE`) se muestran en ese campo y en una alerta, y se limpian al corregirlo.
-- **Cuentas bancarias reutilizables**: las cuentas del módulo "Mis cuentas" se eligen como destino en la operación (filtradas por la moneda que se recibe). También se pueden crear desde la misma operación, y la nueva cuenta queda seleccionada.
-- **Voucher** con `expo-document-picker` (imagen o PDF, máximo 5 MB) y **datos de transferencia copiables** con `expo-clipboard`.
-- **Animaciones** con Reanimated: entrada de errores y alertas, giro del botón de invertir, listas animadas y check animado en las pantallas de éxito. También hay feedback háptico.
-- **Accesibilidad**: `accessibilityRole`, `accessibilityLabel` y `accessibilityState` en botones, radios, checkbox y errores (`role="alert"`).
-- **Diseño**: la paleta y la tipografía están centralizadas en `tailwind.config.js` y `src/constants/theme.ts`.
+- **Fidelidad al Figma**: colores, radios y tamaños están centralizados en `tailwind.config.js` y `src/constants/theme.ts`. Montserrat se carga con `@expo-google-fonts/montserrat`. Como en Android e iOS cada peso es una familia distinta, el componente `Text` traduce `font-bold`, `font-semibold`, etc. a la familia correcta y se ve igual en todas las plataformas.
+- **Registro en dos pasos**: el Figma de "Completa tus datos" no pide correo ni contraseña, así que se piden antes en "Crea tu cuenta". Las credenciales quedan en el store (`pendingCredentials`) hasta enviar los datos personales. Ahí se simula el registro y aparecen los errores `DUPLICATE_DNI` / `INVALID_PHONE` en su campo y en una alerta.
+- **Expo Router + `Stack.Protected`**: la sesión decide qué grupo de rutas existe; al iniciar o cerrar sesión la navegación se ajusta sola.
+- **Calculadora en tiempo real**: estimación local inmediata con el tipo de cambio vigente (venta para PEN→USD, compra para USD→PEN) y confirmación con `/calculates` con *debounce* de 350 ms y `AbortController`. El tipo de cambio se refresca cada 60 s mientras el inicio está enfocado.
+- **Cupón (simulado)**: `MICASA21` mejora el tipo de cambio a favor del usuario. El resumen muestra el tipo de cambio original tachado y el nuevo, igual que el Figma. Los Koins son de demostración (1 por dólar cambiado).
+- **Zustand con selectores**: cada componente se suscribe solo a lo que usa. Los valores derivados (`selectQuote`, `selectExchange`, `selectCanOperate`) viven junto al store.
+- **Axios con interceptor**: todo error se normaliza al contrato `APIError`.
+- **React Hook Form + Yup** (`onTouched` + `reValidateMode: onChange`): el error aparece al salir del campo y luego se actualiza en tiempo real. Los botones principales se habilitan solo con el formulario válido, como en el Figma.
+- **Cuentas reutilizables**: las cuentas de "Mis cuentas" se eligen como destino (filtradas por moneda) desde una hoja inferior, que también permite agregar una nueva; esa cuenta queda seleccionada.
+- **Constancia** con `expo-document-picker` (imágenes, Word o PDF, máximo 10 MB) y **datos copiables** con `expo-clipboard`.
+- **Animaciones** con Reanimated (errores, alertas, inversión de monedas, listas y pantallas de éxito) y feedback háptico.
+- **Ilustraciones**: las imágenes 3D del Figma no se incluyen en el repo; se reemplazaron por ilustraciones hechas con íconos.
 
 ## 🧪 Tests
 
-`npm test` corre **48 tests** con Jest (`jest-expo`) y React Native Testing Library:
+`npm test` corre **59 tests** con Jest (`jest-expo`) y React Native Testing Library:
 
-- Utilidades de formato y validación de fechas.
-- Esquemas Yup: nombres, DNI/CE/pasaporte, mayoría de edad, teléfono, correo, términos y número de cuenta (solo dígitos).
-- Servicio de autenticación simulado: login, `DUPLICATE_DNI`, `INVALID_PHONE` y registro.
-- Stores: cálculo, *debounce*, inversión de monedas, errores de API y creación de la operación.
-- Componentes (`Button`, `TextField`) y la pantalla de login renderizada con `expo-router/testing-library`.
+- Utilidades de formato, validación de fechas y resolución de fuentes.
+- Esquemas Yup: crea tu cuenta, completa tus datos (nombre completo, DNI/CE/pasaporte, mayoría de edad, celular, términos y política), cuenta bancaria (solo dígitos, titularidad).
+- Servicios simulados: login, `DUPLICATE_DNI`, `INVALID_PHONE`, registro y cupones.
+- Stores: cálculo, *debounce*, Compra/Venta, cupón, errores de API, creación de la operación e historial.
+- Pantallas: login y "Completa tus datos" renderizadas con `expo-router/testing-library`.
