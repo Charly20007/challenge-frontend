@@ -5,6 +5,7 @@ import {
   isDigits,
   isDocument,
   isEmail,
+  isFullName,
   isName,
   isPassword,
   isPhone,
@@ -67,14 +68,16 @@ describe('validators', () => {
 
   it('getAge considera si ya cumplió años', () => {
     const today = new Date(2026, 11, 2)
+    expect(getAge('02/12/2008', today)).toBe(18)
+    expect(getAge('03/12/2008', today)).toBe(17)
     expect(getAge('2008-12-02', today)).toBe(18)
-    expect(getAge('2008-12-03', today)).toBe(17)
+    expect(Number.isNaN(getAge('31/02/2000', today))).toBe(true)
   })
 
   it('isAdult solo permite mayores de edad', () => {
     const validate = isAdult(new Date(2026, 11, 2))
-    expect(validate('2008-12-02')).toBeNull()
-    expect(validate('2008-12-03')).toBe('Debes ser mayor de edad para registrarte')
+    expect(validate('02/12/2008')).toBeNull()
+    expect(validate('03/12/2008')).toBe('Debes ser mayor de edad para registrarte')
     expect(validate('fecha')).toBe('Ingresa una fecha válida')
   })
 
@@ -88,5 +91,10 @@ describe('validators', () => {
     expect(runValidators('', [required('A'), isEmail])).toBe('A')
     expect(runValidators('x', [required('A'), isEmail])).toBe('Ingresa un correo electrónico válido')
     expect(runValidators('a@b.co', [required('A'), isEmail])).toBeNull()
+  })
+
+  it('isFullName exige nombres y apellidos', () => {
+    expect(isFullName('Ana')).toBe('Ingresa tus nombres y apellidos')
+    expect(isFullName('Ana Pérez')).toBeNull()
   })
 })

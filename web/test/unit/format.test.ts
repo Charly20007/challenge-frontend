@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmount, formatMoney, onlyDigits, parseAmount, sanitizeAmountInput } from '~/utils/format'
+import { formatAmount, formatMoney, maskAccountNumber, maskDate, onlyDigits, parseAmount, sanitizeAmountInput } from '~/utils/format'
 
 describe('format', () => {
   it('formatAmount usa separador de miles y 2 decimales', () => {
@@ -32,5 +32,15 @@ describe('format', () => {
 
   it('onlyDigits elimina caracteres y respeta el máximo', () => {
     expect(onlyDigits('98a7-65 4321', 9)).toBe('987654321')
+  })
+
+  it('maskDate aplica DD/MM/AAAA mientras se escribe', () => {
+    expect(maskDate('2005')).toBe('20/05')
+    expect(maskDate('20051995')).toBe('20/05/1995')
+    expect(maskDate('20/05/19951')).toBe('20/05/1995')
+  })
+
+  it('maskAccountNumber muestra solo los últimos 4 dígitos', () => {
+    expect(maskAccountNumber('0001234444')).toBe('******4444')
   })
 })

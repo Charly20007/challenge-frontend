@@ -3,11 +3,10 @@ import { authService, DEMO_USER, MOCK_DUPLICATE_DNI, MOCK_INVALID_PHONE } from '
 import type { RegisterPayload } from '~/types/auth'
 
 const payload: RegisterPayload = {
-  firstName: 'Ana',
-  lastName: 'Pérez',
+  fullName: 'Ana  Lucía Pérez',
   documentType: 'DNI',
   documentNumber: '11223344',
-  birthDate: '1995-05-20',
+  birthDate: '20/05/1995',
   phone: '987111222',
   email: 'ana@correo.com',
   password: 'Clave2026',
@@ -52,6 +51,10 @@ describe('authService (mock)', () => {
 
   it('registra un usuario válido', async () => {
     const response = await resolve(authService.register(payload))
-    expect(response).toMatchObject({ success: true, data: { email: payload.email, firstName: 'Ana' } })
+    expect(response).toMatchObject({
+      success: true,
+      data: { email: payload.email, fullName: 'Ana Lucía Pérez', firstName: 'Ana', koinks: 0 },
+    })
+    await expect(resolve(authService.isEmailTaken(payload.email))).resolves.toBe(false) // node: sin localStorage
   })
 })

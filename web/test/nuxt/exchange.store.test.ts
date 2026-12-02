@@ -1,16 +1,21 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exchangeService } from '~/services/exchange.service'
-import { estimateExchange, useExchangeStore } from '~/stores/exchange'
+import { applyCouponRate, estimateExchange, useExchangeStore } from '~/stores/exchange'
 
 const RATE = { bid: 3.448, ask: 3.487, date: '2026-12-01', created: '2026-12-02T00:00:00Z' }
 
-describe('estimateExchange', () => {
-  it('PEN -> USD usa el precio de venta (ask)', () => {
+describe('cálculos', () => {
+  it('PEN -> USD usa el precio de venta (ask) y USD -> PEN el de compra (bid)', () => {
     expect(estimateExchange(3487, 'PEN', RATE)).toEqual({ rate: 3.487, exchange: 1000 })
-  })
-  it('USD -> PEN usa el precio de compra (bid)', () => {
     expect(estimateExchange(100, 'USD', RATE)).toEqual({ rate: 3.448, exchange: 344.8 })
+  })
+
+  it('el cupón mejora el tipo de cambio a favor del usuario', () => {
+    const coupon = { code: 'MICASA21', rateImprovement: 0.011 }
+    expect(applyCouponRate(3.422, 'USD', coupon)).toBe(3.433)
+    expect(applyCouponRate(3.487, 'PEN', coupon)).toBe(3.476)
+    expect(applyCouponRate(3.487, 'PEN', null)).toBe(3.487)
   })
 })
 
@@ -38,6 +43,7 @@ describe('useExchangeStore', () => {
     await vi.runAllTimersAsync()
     expect(store.rate).toMatchObject({ bid: 3.448, ask: 3.487 })
     expect(store.exchange).toBe(3448)
+    expect(store.koinks).toBe(1000)
     expect(store.canOperate).toBe(true)
   })
 
@@ -57,14 +63,35 @@ describe('useExchangeStore', () => {
     expect(store.calculating).toBe(false)
   })
 
-  it('invierte la dirección del cambio', async () => {
+  it('las pestañas Compra/Venta e invertir cambian la dirección', async () => {
     const store = useExchangeStore()
     await store.init()
+    store.setOriginCurrency('PEN')
+    await vi.runAllTimersAsync()
+    expect(store.quote).toMatchObject({ originCurrency: 'PEN', destinationCurrency: 'USD', exchange: 286.78 })
     store.swapCurrencies()
     await vi.runAllTimersAsync()
-    expect(store.originCurrency).toBe('PEN')
-    expect(store.destinationCurrency).toBe('USD')
-    expect(store.exchange).toBe(286.78)
+    expect(store.originCurrency).toBe('USD')
+  })
+
+  it('aplica un cupón válido y lo refleja en la cotización', async () => {
+    const store = useExchangeStore()
+    await store.init()
+    await vi.runAllTimersAsync()
+    const applying = store.applyCoupon('micasa21')
+    await vi.runAllTimersAsync()
+    expect(await applying).toBe(true)
+    expect(store.quote).toMatchObject({ rate: 3.459, baseRate: 3.448, couponCode: 'MICASA21', exchange: 3459 })
+    store.removeCoupon()
+    expect(store.quote.couponCode).toBeNull()
+  })
+
+  it('muestra error con un cupón inválido', async () => {
+    const store = useExchangeStore()
+    const applying = store.applyCoupon('NOEXISTE')
+    await vi.runAllTimersAsync()
+    expect(await applying).toBe(false)
+    expect(store.couponError).toMatch(/no existe/)
   })
 
   it('valida el monto ingresado', async () => {

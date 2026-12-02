@@ -38,6 +38,6 @@ export { expect }
 export async function loginAsDemo(page: import('@playwright/test').Page) {
   await page.getByLabel('Correo electrónico').fill('demo@kambista.com')
   await page.getByLabel('Contraseña', { exact: true }).fill('Kambista123')
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click()
+  await page.getByRole('button', { name: 'Inicia sesión' }).click()
   await page.waitForURL((url) => !url.pathname.startsWith('/login'))
 }
