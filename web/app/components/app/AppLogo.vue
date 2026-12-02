@@ -1,20 +1,19 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ dark?: boolean }>(), { dark: false })
+/** Marca de Kambista simplificada (isotipo "K" + nombre), según el Figma. */
+withDefaults(defineProps<{ light?: boolean; size?: 'sm' | 'md' | 'lg' }>(), { light: false, size: 'md' })
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight">
-    <svg class="size-8" viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="16" :fill="dark ? '#00e3c2' : '#060f26'" />
-      <path
-        d="M20 16v32M20 32l16-16M26 30l14 18"
-        :stroke="dark ? '#060f26' : '#00e3c2'"
-        stroke-width="6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        fill="none"
-      />
+  <span class="inline-flex items-center gap-2 font-bold tracking-tight" :class="{ 'text-lg': size === 'sm', 'text-xl': size === 'md', 'text-4xl': size === 'lg' }">
+    <svg :class="size === 'lg' ? 'size-12' : size === 'md' ? 'size-7' : 'size-6'" viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="kb-k" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#2bb6e8" />
+          <stop offset="1" stop-color="#62e1c4" />
+        </linearGradient>
+      </defs>
+      <path d="M5 3h6v26H5zM11 16L24 3h7L17 17l14 12h-8z" fill="url(#kb-k)" />
     </svg>
-    <span :class="dark ? 'text-white' : 'text-ink-900'">kambista</span>
+    <span :class="light ? 'text-white' : 'text-ink-900'">Kambista</span>
   </span>
 </template>

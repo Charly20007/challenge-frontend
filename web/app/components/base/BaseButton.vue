@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 
+/** Botón del Figma: alto 44px, esquinas de 6px y texto en mayúsculas. */
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost'
+    variant?: 'primary' | 'secondary' | 'outline' | 'ghost'
     type?: 'button' | 'submit'
     to?: RouteLocationRaw
     loading?: boolean
@@ -14,13 +15,14 @@ const props = withDefaults(
 )
 
 const classes = computed(() => [
-  'relative inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold tracking-wide transition',
-  'disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]',
+  'relative inline-flex h-11 items-center justify-center gap-2 rounded-md px-6 text-xs font-medium tracking-wide uppercase transition',
+  'disabled:cursor-not-allowed active:scale-[0.99]',
   props.block && 'w-full',
   {
-    primary: 'bg-mint-500 text-ink-900 hover:bg-mint-300 shadow-[0_8px_24px_-8px_rgb(0_227_194/0.6)]',
-    secondary: 'bg-ink-900 text-white hover:bg-ink-800',
-    ghost: 'bg-transparent text-ink-700 hover:bg-ink-100',
+    primary: 'bg-mint-500 text-ink-900 hover:bg-mint-600 disabled:bg-mint-300/70 disabled:text-ink-500',
+    secondary: 'bg-ink-900 text-white hover:bg-ink-800 disabled:opacity-50',
+    outline: 'border border-ink-900 bg-white text-ink-900 hover:bg-ink-50 disabled:opacity-50',
+    ghost: 'bg-transparent text-ink-700 hover:bg-ink-100 normal-case disabled:opacity-50',
   }[props.variant],
 ])
 </script>

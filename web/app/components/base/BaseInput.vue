@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const props = withDefaults(
   defineProps<{
-    label: string
+    label?: string
     type?: string
     placeholder?: string
     error?: string | null
@@ -10,10 +10,13 @@ const props = withDefaults(
     inputmode?: 'text' | 'numeric' | 'decimal' | 'email' | 'tel'
     maxlength?: number
     disabled?: boolean
+    /** Etiqueta accesible cuando no se muestra label. */
+    ariaLabel?: string
     /** Transforma el valor mientras se escribe (p. ej. dejar solo dígitos). */
     formatter?: (value: string) => string
   }>(),
   {
+    label: undefined,
     type: 'text',
     placeholder: undefined,
     error: null,
@@ -22,6 +25,7 @@ const props = withDefaults(
     inputmode: undefined,
     maxlength: undefined,
     disabled: false,
+    ariaLabel: undefined,
     formatter: undefined,
   },
 )
@@ -43,7 +47,7 @@ function onInput(event: Event) {
 
 <template>
   <div>
-    <label :for="id" class="mb-1.5 block text-xs font-semibold text-ink-700">{{ label }}</label>
+    <label v-if="label" :for="id" class="mb-1.5 block text-xs text-ink-700">{{ label }}</label>
     <div class="relative">
       <input
         :id="id"
@@ -54,28 +58,25 @@ function onInput(event: Event) {
         :inputmode="inputmode"
         :maxlength="maxlength"
         :disabled="disabled"
+        :aria-label="ariaLabel"
         :aria-invalid="!!error"
         :aria-describedby="error ? `${id}-error` : hint ? `${id}-hint` : undefined"
-        class="w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink-900 transition outline-none placeholder:text-ink-300 focus:ring-4 disabled:bg-ink-50"
-        :class="
-          error
-            ? 'border-danger-600 focus:ring-danger-100'
-            : 'border-ink-100 focus:border-mint-500 focus:ring-mint-100'
-        "
+        class="h-10 w-full rounded-md border bg-white px-3 text-[13px] text-ink-900 transition outline-none placeholder:text-ink-300 disabled:bg-ink-50"
+        :class="[error ? 'border-danger-600' : 'border-ink-200 focus:border-mint-600', type === 'password' && 'pr-10']"
         @input="onInput"
         @blur="emit('blur')"
       />
       <button
         v-if="type === 'password'"
         type="button"
-        class="absolute inset-y-0 right-3 my-auto h-fit rounded px-1 text-xs font-semibold text-ink-500 hover:text-ink-900"
+        class="absolute inset-y-0 right-3 my-auto h-fit text-ink-700 hover:text-ink-900"
         :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
         @click="showPassword = !showPassword"
       >
-        {{ showPassword ? 'Ocultar' : 'Ver' }}
+        <AppIcon :name="showPassword ? 'eye-off' : 'eye'" :size="18" />
       </button>
     </div>
-    <p v-if="hint && !error" :id="`${id}-hint`" class="mt-1.5 text-xs text-ink-500">{{ hint }}</p>
+    <p v-if="hint && !error" :id="`${id}-hint`" class="mt-1 text-[11px] text-ink-500">{{ hint }}</p>
     <BaseFieldError :id="`${id}-error`" :message="error" />
   </div>
 </template>

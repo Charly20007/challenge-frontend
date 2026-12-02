@@ -1,27 +1,39 @@
 @import 'tailwindcss';
 
+/* Design tokens tomados del Figma de la prueba web */
 @theme {
   --font-sans: 'Montserrat', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --color-ink-950: #030817;
   --color-ink-900: #060f26;
   --color-ink-800: #0d1a3a;
-  --color-ink-700: #1b2a52;
-  --color-ink-500: #4b5878;
-  --color-ink-300: #a3abbf;
-  --color-ink-100: #e6e9f0;
-  --color-ink-50: #f4f6fa;
+  --color-ink-700: #2b3247;
+  --color-ink-500: #5b6275;
+  --color-ink-400: #8a90a0;
+  --color-ink-300: #b4b9c5;
+  --color-ink-200: #d9dce3;
+  --color-ink-100: #e6e8ec;
+  --color-ink-50: #f2f3f7;
 
-  --color-mint-600: #00b89d;
-  --color-mint-500: #00e3c2;
-  --color-mint-300: #7af2df;
-  --color-mint-100: #d9fbf5;
+  --color-indigo-900: #141b3d;
+  --color-indigo-700: #26326b;
 
-  --color-danger-600: #d92d4b;
-  --color-danger-100: #fde7eb;
-  --color-warning-500: #f5a524;
+  --color-mint-700: #1a9e82;
+  --color-mint-600: #2cc4a2;
+  --color-mint-500: #62e1c4;
+  --color-mint-300: #a8eedd;
+  --color-mint-100: #e3faf4;
 
-  --shadow-card: 0 12px 40px -12px rgb(6 15 38 / 0.18);
+  --color-field: #e9eaec;
+  --color-info-100: #e3eeff;
+  --color-info-700: #1e3a8a;
+  --color-warn-100: #fff1e6;
+  --color-warn-700: #b4531f;
+  --color-danger-600: #e5484d;
+  --color-danger-100: #fdecec;
+  --color-whatsapp: #25d366;
+
+  --shadow-card: 0 4px 24px -8px rgb(6 15 38 / 0.12);
 }
 
 @layer base {
@@ -30,7 +42,7 @@
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-mint-500;
+    @apply outline-2 outline-offset-2 outline-mint-600;
   }
 }
 
@@ -50,7 +62,7 @@
   transform: translateY(-8px);
 }
 
-/* Transición genérica para mensajes de error */
+/* Transición genérica para mensajes y avisos */
 .fade-enter-active,
 .fade-leave-active {
   transition:
@@ -63,18 +75,58 @@
   transform: translateY(-4px);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .page-enter-active,
-  .page-leave-active,
-  .fade-enter-active,
-  .fade-leave-active {
-    transition: none;
-  }
+/* Drawer lateral */
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: opacity 0.25s ease;
+}
+.drawer-enter-active .drawer-panel,
+.drawer-leave-active .drawer-panel {
+  transition: transform 0.25s ease;
+}
+.drawer-enter-from,
+.drawer-leave-to {
+  opacity: 0;
+}
+.drawer-enter-from .drawer-panel,
+.drawer-leave-to .drawer-panel {
+  transform: translateX(100%);
+}
+
+/* Modal */
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.2s ease;
+}
+.modal-enter-active .modal-panel,
+.modal-leave-active .modal-panel {
+  transition: transform 0.2s ease;
+}
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+.modal-enter-from .modal-panel,
+.modal-leave-to .modal-panel {
+  transform: scale(0.96);
 }
 
 @keyframes pop {
   from {
     transform: scale(0.4);
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active,
+  .fade-enter-active,
+  .fade-leave-active,
+  .drawer-enter-active,
+  .drawer-leave-active,
+  .modal-enter-active,
+  .modal-leave-active {
+    transition: none;
   }
 }
