@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Montserrat', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-ink-950: #030817;
+  --color-ink-900: #060f26;
+  --color-ink-800: #0d1a3a;
+  --color-ink-700: #1b2a52;
+  --color-ink-500: #4b5878;
+  --color-ink-300: #a3abbf;
+  --color-ink-100: #e6e9f0;
+  --color-ink-50: #f4f6fa;
+
+  --color-mint-600: #00b89d;
+  --color-mint-500: #00e3c2;
+  --color-mint-300: #7af2df;
+  --color-mint-100: #d9fbf5;
+
+  --color-danger-600: #d92d4b;
+  --color-danger-100: #fde7eb;
+  --color-warning-500: #f5a524;
+
+  --shadow-card: 0 12px 40px -12px rgb(6 15 38 / 0.18);
+}
+
+@layer base {
+  html {
+    @apply bg-ink-50 font-sans text-ink-900 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-mint-500;
+  }
+}
+
+/* Transiciones de página */
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* Transición genérica para mensajes de error */
+.fade-enter-active,
+.fade-leave-active {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active,
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
+}
