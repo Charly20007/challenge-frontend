@@ -75,7 +75,7 @@ const receiveValue = computed(() => (exchange.exchange > 0 ? formatAmount(exchan
         <p v-else-if="exchange.calcError" key="calc" class="font-medium text-danger-600" role="alert">
           {{ exchange.calcError.data.message }}
         </p>
-        <p v-else-if="exchange.appliedRate" key="rate" class="flex justify-between text-ink-500">
+        <p v-else-if="exchange.appliedRate" key="rate" class="flex flex-wrap justify-between gap-x-4 gap-y-1 text-ink-500">
           <span>Tipo de cambio utilizado: <strong class="text-ink-900">{{ formatRate(exchange.appliedRate) }}</strong></span>
           <span v-if="exchange.savings && Number(exchange.savings.amount) > 0">
             Ahorro estimado: <strong class="text-mint-600">{{ exchange.savings.currency }} {{ exchange.savings.amount }}</strong>

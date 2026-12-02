@@ -37,7 +37,7 @@ const id = useId()
         />
       </div>
     </div>
-    <div class="flex w-28 items-center justify-center bg-ink-900 text-sm font-bold text-white">
+    <div class="flex w-24 items-center sm:w-28 justify-center bg-ink-900 text-sm font-bold text-white">
       {{ CURRENCY_LABEL[currency] }}
     </div>
   </div>
