@@ -2,10 +2,11 @@
 const auth = useAuthStore()
 const operation = useOperationStore()
 
-function logout() {
+async function logout() {
   auth.logout()
+  // Primero salimos de la página para no dejar vistas activas sin datos
+  await navigateTo('/login')
   operation.reset()
-  navigateTo('/login')
 }
 </script>
 

@@ -6,8 +6,11 @@ definePageMeta({ middleware: 'operation-step', operationStep: 'transfer' })
 useHead({ title: 'Transfiere a Kambista · Kambista' })
 
 const operation = useOperationStore()
-const quote = computed(() => operation.quote!)
-const target = computed(() => findKambistaAccount(operation.details!.originBankId, quote.value.originCurrency))
+// Los datos están garantizados por el middleware; el fallback evita errores al salir del flujo
+const quote = computed(() => operation.quote)
+const target = computed(() =>
+  findKambistaAccount(operation.details?.originBankId ?? '', quote.value?.originCurrency ?? 'PEN'),
+)
 const targetBank = computed(() => (target.value.interbank ? 'Interbank' : operation.originBank?.name))
 </script>
 
@@ -19,7 +22,7 @@ const targetBank = computed(() => (target.value.interbank ? 'Interbank' : operat
       monto exacto a la siguiente cuenta.
     </p>
 
-    <div class="mt-8 rounded-2xl border border-mint-500/40 bg-mint-100 p-5 text-center">
+    <div v-if="quote" class="mt-8 rounded-2xl border border-mint-500/40 bg-mint-100 p-5 text-center">
       <p class="text-xs font-semibold text-ink-700">Monto a transferir</p>
       <p class="mt-1 text-3xl font-extrabold tabular-nums">{{ formatMoney(quote.amount, quote.originCurrency) }}</p>
     </div>
@@ -31,7 +34,7 @@ const targetBank = computed(() => (target.value.interbank ? 'Interbank' : operat
           <p class="font-bold">{{ targetBank }}</p>
         </div>
         <span class="rounded-full bg-white px-3 py-1 text-xs font-bold">
-          Cuenta corriente {{ quote.originCurrency === 'PEN' ? 'soles' : 'dólares' }}
+          Cuenta corriente {{ target.account.currency === 'PEN' ? 'soles' : 'dólares' }}
         </span>
       </div>
       <OperationCopyField label="Titular" :value="target.account.holder" />

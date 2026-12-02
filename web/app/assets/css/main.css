@@ -71,3 +71,10 @@
     transition: none;
   }
 }
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}

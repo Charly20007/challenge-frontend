@@ -40,7 +40,7 @@ const { values, errors, touch, validate } = useForm(
     firstName: [required('Ingresa tus nombres'), isName],
     lastName: [required('Ingresa tus apellidos'), isName],
     documentType: [required()],
-    documentNumber: [required('Ingresa tu número de documento'), isDocument(() => values.documentType)],
+    documentNumber: [required('Ingresa tu número de documento'), isDocument((): DocumentType => values.documentType)],
     birthDate: [required('Ingresa tu fecha de nacimiento'), isAdult()],
     phone: [required('Ingresa tu celular'), isPhone],
     email: [required('Ingresa tu correo'), isEmail],

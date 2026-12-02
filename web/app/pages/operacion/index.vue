@@ -29,26 +29,25 @@ const { values, errors, touch, validate } = useForm(
   },
 )
 
-// El formulario de cuenta trabaja con un objeto DestinationAccount
-const account = computed<DestinationAccount>({
-  get: () => ({ bankId: values.bankId, accountType: values.accountType, accountNumber: values.accountNumber }),
-  set: (value) => Object.assign(values, value),
-})
 const accountErrors = computed(() => ({
   bankId: errors.value.bankId,
   accountType: errors.value.accountType,
   accountNumber: errors.value.accountNumber,
 }))
 
-const originCurrencyLabel = computed(() => CURRENCY_LABEL[operation.quote!.originCurrency].toLowerCase())
-const destinationCurrencyLabel = computed(() => CURRENCY_LABEL[operation.quote!.destinationCurrency].toLowerCase())
+const originCurrencyLabel = computed(() => CURRENCY_LABEL[operation.quote?.originCurrency ?? 'PEN'].toLowerCase())
+const destinationCurrencyLabel = computed(() => CURRENCY_LABEL[operation.quote?.destinationCurrency ?? 'USD'].toLowerCase())
 
 async function onSubmit() {
   if (!validate()) return
   operation.setDetails({
     originBankId: values.originBankId,
     sourceFundId: values.sourceFundId,
-    destinationAccount: account.value,
+    destinationAccount: {
+      bankId: values.bankId,
+      accountType: values.accountType,
+      accountNumber: values.accountNumber,
+    },
   })
   await navigateTo('/operacion/transferencia')
 }
@@ -82,7 +81,9 @@ async function onSubmit() {
     <hr class="my-8 border-ink-100" />
 
     <OperationBankAccountForm
-      v-model="account"
+      v-model:bank-id="values.bankId"
+      v-model:account-type="values.accountType"
+      v-model:account-number="values.accountNumber"
       :banks="banks"
       :currency-label="destinationCurrencyLabel"
       :errors="accountErrors"

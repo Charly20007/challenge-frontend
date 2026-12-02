@@ -10,7 +10,7 @@ type Rules<T> = { [K in keyof T]?: Validator<T[K]>[] }
  */
 export function useForm<T extends Record<string, unknown>>(initial: T, rules: Rules<T>) {
   const values = reactive({ ...initial }) as T
-  const touched = reactive<Partial<Record<keyof T, boolean>>>({})
+  const touched = reactive<Record<string, boolean>>({})
   const submitted = ref(false)
 
   const allErrors = computed(() => {
@@ -26,7 +26,7 @@ export function useForm<T extends Record<string, unknown>>(initial: T, rules: Ru
   const errors = computed(() => {
     const result = {} as Record<keyof T, string | null>
     for (const key of Object.keys(allErrors.value) as (keyof T)[]) {
-      result[key] = submitted.value || touched[key] ? allErrors.value[key] : null
+      result[key] = submitted.value || touched[key as string] ? allErrors.value[key] : null
     }
     return result
   })
@@ -34,7 +34,7 @@ export function useForm<T extends Record<string, unknown>>(initial: T, rules: Ru
   const isValid = computed(() => Object.values(allErrors.value).every((error) => !error))
 
   function touch(field: keyof T) {
-    ;(touched as Record<keyof T, boolean>)[field] = true
+    touched[field as string] = true
   }
 
   /** Marca todo como enviado y devuelve si el formulario es válido. */
@@ -45,7 +45,7 @@ export function useForm<T extends Record<string, unknown>>(initial: T, rules: Ru
 
   function reset() {
     Object.assign(values, initial)
-    for (const key of Object.keys(touched)) delete (touched as Record<string, boolean>)[key]
+    for (const key of Object.keys(touched)) delete touched[key]
     submitted.value = false
   }
 

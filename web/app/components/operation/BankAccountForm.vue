@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ACCOUNT_TYPES } from '~/services/catalog.service'
-import type { Bank } from '~/types/catalog'
+import type { AccountType, Bank } from '~/types/catalog'
 import type { DestinationAccount } from '~/types/operation'
 import { onlyDigits } from '~/utils/format'
 
@@ -10,7 +10,9 @@ defineProps<{
   currencyLabel: string
   errors: Partial<Record<keyof DestinationAccount, string | null>>
 }>()
-const account = defineModel<DestinationAccount>({ required: true })
+const bankId = defineModel<string>('bankId', { required: true })
+const accountType = defineModel<AccountType>('accountType', { required: true })
+const accountNumber = defineModel<string>('accountNumber', { required: true })
 const emit = defineEmits<{ touch: [field: keyof DestinationAccount] }>()
 </script>
 
@@ -18,7 +20,7 @@ const emit = defineEmits<{ touch: [field: keyof DestinationAccount] }>()
   <fieldset class="space-y-5">
     <legend class="text-base font-extrabold">¿Dónde recibes tus {{ currencyLabel }}?</legend>
     <BaseSelect
-      v-model="account.bankId"
+      v-model="bankId"
       label="Banco"
       placeholder="Selecciona tu banco"
       :options="banks.map((b) => ({ value: b.id, label: b.name }))"
@@ -32,15 +34,15 @@ const emit = defineEmits<{ touch: [field: keyof DestinationAccount] }>()
           v-for="type in ACCOUNT_TYPES"
           :key="type.value"
           class="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition"
-          :class="account.accountType === type.value ? 'border-mint-500 bg-mint-100' : 'border-ink-100 hover:border-ink-300'"
+          :class="accountType === type.value ? 'border-mint-500 bg-mint-100' : 'border-ink-100 hover:border-ink-300'"
         >
-          <input v-model="account.accountType" type="radio" :value="type.value" class="accent-mint-600" />
+          <input v-model="accountType" type="radio" :value="type.value" class="accent-mint-600" />
           {{ type.label }}
         </label>
       </div>
     </div>
     <BaseInput
-      v-model="account.accountNumber"
+      v-model="accountNumber"
       label="Número de cuenta"
       inputmode="numeric"
       placeholder="Solo dígitos"

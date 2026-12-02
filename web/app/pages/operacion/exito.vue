@@ -6,30 +6,31 @@ definePageMeta({ middleware: 'operation-step', operationStep: 'success' })
 useHead({ title: 'Operación creada · Kambista' })
 
 const operation = useOperationStore()
-const created = computed(() => operation.operation!)
-const accountType = computed(
-  () => ACCOUNT_TYPES.find((t) => t.value === created.value.destinationAccount.accountType)?.label,
-)
-
-const rows = computed(() => [
-  { label: 'Código de operación', value: created.value.id },
-  { label: 'Fecha', value: formatDateTime(created.value.createdAt) },
-  { label: 'Envías', value: formatMoney(created.value.quote.amount, created.value.quote.originCurrency) },
-  { label: 'Recibes', value: formatMoney(created.value.quote.exchange, created.value.quote.destinationCurrency) },
-  { label: 'Tipo de cambio', value: formatRate(created.value.quote.rate) },
-  { label: 'Banco de origen', value: created.value.originBank.name },
-  { label: 'Origen de fondos', value: created.value.sourceFund.name },
+const created = computed(() => operation.operation)
+const rows = computed(() => {
+  const op = created.value
+  if (!op) return []
+  const accountType = ACCOUNT_TYPES.find((t) => t.value === op.destinationAccount.accountType)?.label
+  return [
+  { label: 'Código de operación', value: op.id },
+  { label: 'Fecha', value: formatDateTime(op.createdAt) },
+  { label: 'Envías', value: formatMoney(op.quote.amount, op.quote.originCurrency) },
+  { label: 'Recibes', value: formatMoney(op.quote.exchange, op.quote.destinationCurrency) },
+  { label: 'Tipo de cambio', value: formatRate(op.quote.rate) },
+  { label: 'Banco de origen', value: op.originBank.name },
+  { label: 'Origen de fondos', value: op.sourceFund.name },
   {
     label: 'Cuenta de destino',
-    value: `${created.value.destinationBank.alias} · ${accountType.value} · ${created.value.destinationAccount.accountNumber}`,
+    value: `${op.destinationBank.alias} · ${accountType} · ${op.destinationAccount.accountNumber}`,
   },
-  { label: 'N.º de operación', value: created.value.operationNumber },
-  { label: 'Voucher', value: created.value.voucherName },
-])
+  { label: 'N.º de operación', value: op.operationNumber },
+  { label: 'Voucher', value: op.voucherName },
+  ]
+})
 
 async function newOperation() {
-  operation.reset()
   await navigateTo('/')
+  operation.reset()
 }
 </script>
 
