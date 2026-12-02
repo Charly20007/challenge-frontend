@@ -1,18 +1,22 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useState } from 'react'
-import { FlatList, Modal, Pressable, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useState, type ReactNode } from 'react'
+import { FlatList, Pressable, View } from 'react-native'
 import { colors } from '@/constants/theme'
+import { BottomSheet } from './BottomSheet'
 import { FieldError } from './FieldError'
+import { Text } from './Text'
 
 export interface SelectOption {
   value: string
   label: string
   description?: string
+  icon?: ReactNode
 }
 
 interface SelectFieldProps {
-  label: string
+  label?: string
+  /** Título de la hoja inferior (por defecto, el label). */
+  sheetTitle?: string
   value: string
   options: SelectOption[]
   onChange: (value: string) => void
@@ -20,12 +24,25 @@ interface SelectFieldProps {
   placeholder?: string
   error?: string | null
   className?: string
+  /** Contenido extra al final de la lista (p. ej. "Agregar cuenta"). */
+  footer?: (close: () => void) => ReactNode
+  testID?: string
 }
 
-/** Selector con hoja inferior (bottom sheet) para listas como bancos u orígenes de fondos. */
-export function SelectField({ label, value, options, onChange, onBlur, placeholder = 'Selecciona una opción', error, className = '' }: SelectFieldProps) {
+export function SelectField({
+  label,
+  sheetTitle,
+  value,
+  options,
+  onChange,
+  onBlur,
+  placeholder = 'Selecciona',
+  error,
+  className = '',
+  footer,
+  testID,
+}: SelectFieldProps) {
   const [open, setOpen] = useState(false)
-  const insets = useSafeAreaInsets()
   const selected = options.find((o) => o.value === value)
 
   function close() {
@@ -35,52 +52,53 @@ export function SelectField({ label, value, options, onChange, onBlur, placehold
 
   return (
     <View className={className}>
-      <Text className="mb-1.5 text-xs font-semibold text-ink-700">{label}</Text>
+      {label ? <Text className="mb-1.5 text-xs text-ink-700">{label}</Text> : null}
       <Pressable
+        testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={label ?? sheetTitle}
         accessibilityValue={{ text: selected?.label ?? placeholder }}
         onPress={() => setOpen(true)}
-        className={`h-14 flex-row items-center justify-between rounded-2xl border-2 bg-white px-4 ${error ? 'border-danger-600' : 'border-ink-100'}`}
+        className={`h-11 flex-row items-center gap-2 rounded-field border bg-white px-3 ${error ? 'border-danger-600' : 'border-ink-200'}`}
       >
-        <Text numberOfLines={1} className={`flex-1 text-base ${selected ? 'text-ink-900' : 'text-ink-300'}`}>
+        {selected?.icon}
+        <Text numberOfLines={1} className={`flex-1 text-[13px] ${selected ? 'text-ink-900' : 'text-ink-300'}`}>
           {selected?.label ?? placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.ink500} />
+        <Ionicons name="chevron-down" size={16} color={colors.ink700} />
       </Pressable>
       <FieldError message={error} />
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
-        <Pressable className="flex-1 bg-ink-900/50" onPress={close} accessibilityLabel="Cerrar selector" />
-        <View className="max-h-[70%] rounded-t-3xl bg-white pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
-          <View className="mb-2 h-1 w-10 self-center rounded-full bg-ink-100" />
-          <Text className="px-5 pb-3 text-lg font-extrabold text-ink-900">{label}</Text>
-          <FlatList
-            data={options}
-            keyExtractor={(item) => item.value}
-            renderItem={({ item }) => {
-              const active = item.value === value
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => {
-                    onChange(item.value)
-                    close()
-                  }}
-                  className={`mx-3 flex-row items-center justify-between rounded-2xl px-4 py-4 ${active ? 'bg-mint-100' : 'active:bg-ink-50'}`}
-                >
-                  <View className="flex-1">
-                    <Text className="text-base font-semibold text-ink-900">{item.label}</Text>
-                    {item.description ? <Text className="mt-0.5 text-xs text-ink-500">{item.description}</Text> : null}
-                  </View>
-                  {active ? <Ionicons name="checkmark-circle" size={22} color={colors.mint600} /> : null}
-                </Pressable>
-              )
-            }}
-          />
-        </View>
-      </Modal>
+      <BottomSheet visible={open} title={sheetTitle ?? label} onClose={close}>
+        <FlatList
+          data={options}
+          keyExtractor={(item) => item.value}
+          ItemSeparatorComponent={() => <View className="mx-5 h-px bg-ink-100" />}
+          renderItem={({ item }) => {
+            const active = item.value === value
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={item.label}
+                onPress={() => {
+                  onChange(item.value)
+                  close()
+                }}
+                className={`flex-row items-center gap-3 px-5 py-3 ${active ? 'bg-mint-100' : 'active:bg-ink-50'}`}
+              >
+                {item.icon}
+                <View className="flex-1">
+                  <Text className="text-[13px] text-ink-900">{item.label}</Text>
+                  {item.description ? <Text className="mt-0.5 text-[11px] text-ink-400">{item.description}</Text> : null}
+                </View>
+                {active ? <Ionicons name="checkmark" size={18} color={colors.mint600} /> : null}
+              </Pressable>
+            )
+          }}
+          ListFooterComponent={footer ? <>{footer(() => setOpen(false))}</> : undefined}
+        />
+      </BottomSheet>
     </View>
   )
 }

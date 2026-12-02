@@ -1,15 +1,17 @@
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
+import { Text } from '@/components/ui/Text'
 
-export function Logo({ dark = false, size = 'md' }: { dark?: boolean; size?: 'md' | 'lg' }) {
-  const box = size === 'lg' ? 'h-12 w-12 rounded-2xl' : 'h-9 w-9 rounded-xl'
-  const letter = size === 'lg' ? 'text-2xl' : 'text-lg'
-  const word = size === 'lg' ? 'text-3xl' : 'text-xl'
+/** Marca de Kambista simplificada (isotipo "K" + nombre), según el Figma. */
+export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+  const box = { sm: 'h-5 w-5', md: 'h-7 w-7', lg: 'h-9 w-9' }[size]
+  const letter = { sm: 'text-sm', md: 'text-xl', lg: 'text-2xl' }[size]
+  const word = { sm: 'text-sm', md: 'text-lg', lg: 'text-2xl' }[size]
   return (
-    <View accessibilityLabel="Kambista" className="flex-row items-center gap-2">
-      <View className={`items-center justify-center ${box} ${dark ? 'bg-mint-500' : 'bg-ink-900'}`}>
-        <Text className={`font-extrabold ${letter} ${dark ? 'text-ink-900' : 'text-mint-500'}`}>K</Text>
+    <View accessibilityLabel="Kambista" className="flex-row items-center gap-1.5">
+      <View className={`items-center justify-center ${box}`}>
+        <Text className={`font-extrabold text-[#1FB4E6] ${letter}`}>K</Text>
       </View>
-      <Text className={`font-extrabold tracking-tight ${word} ${dark ? 'text-white' : 'text-ink-900'}`}>kambista</Text>
+      <Text className={`font-bold text-ink-900 ${word}`}>Kambista</Text>
     </View>
   )
 }

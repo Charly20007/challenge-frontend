@@ -1,20 +1,24 @@
-import { useState, type ComponentRef, type Ref } from 'react'
-import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native'
-import { colors } from '@/constants/theme'
+import { Ionicons } from '@expo/vector-icons'
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react'
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native'
+import { colors, fonts } from '@/constants/theme'
 import { FieldError } from './FieldError'
+import { Text } from './Text'
 
 export interface TextFieldProps extends Omit<TextInputProps, 'onChangeText' | 'value'> {
-  label: string
+  label?: string
   value: string
   onChangeText: (value: string) => void
   error?: string | null
   hint?: string
   /** Transforma lo que se escribe (p. ej. solo dígitos). */
   formatter?: (value: string) => string
+  right?: ReactNode
   className?: string
   ref?: Ref<ComponentRef<typeof TextInput>>
 }
 
+/** Campo de texto del Figma: label pequeño, borde gris de 1px y esquinas de 8px. */
 export function TextField({
   label,
   value,
@@ -23,30 +27,33 @@ export function TextField({
   hint,
   formatter,
   secureTextEntry,
+  right,
   className = '',
   onFocus,
   onBlur,
   ref,
+  accessibilityLabel,
   ...props
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false)
   const [hidden, setHidden] = useState(true)
 
-  const border = error ? 'border-danger-600' : focused ? 'border-mint-500' : 'border-ink-100'
+  const border = error ? 'border-danger-600' : focused ? 'border-mint-600' : 'border-ink-200'
 
   return (
     <View className={className}>
-      <Text className="mb-1.5 text-xs font-semibold text-ink-700">{label}</Text>
-      <View className={`h-14 flex-row items-center rounded-2xl border-2 bg-white px-4 ${border}`}>
+      {label ? <Text className="mb-1.5 text-xs text-ink-700">{label}</Text> : null}
+      <View className={`h-11 flex-row items-center rounded-field border bg-white px-3 ${border}`}>
         <TextInput
           ref={ref}
-          accessibilityLabel={label}
+          accessibilityLabel={accessibilityLabel ?? label}
           accessibilityHint={hint}
           value={value}
           onChangeText={(text) => onChangeText(formatter ? formatter(text) : text)}
           secureTextEntry={secureTextEntry && hidden}
           placeholderTextColor={colors.ink300}
-          className="h-full flex-1 text-base text-ink-900"
+          style={{ fontFamily: fonts.regular }}
+          className="h-full flex-1 text-[13px] text-ink-900"
           onFocus={(e) => {
             setFocused(true)
             onFocus?.(e)
@@ -64,11 +71,12 @@ export function TextField({
             onPress={() => setHidden((v) => !v)}
             hitSlop={8}
           >
-            <Text className="text-xs font-bold text-ink-500">{hidden ? 'Ver' : 'Ocultar'}</Text>
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={18} color={colors.ink700} />
           </Pressable>
         ) : null}
+        {right}
       </View>
-      {hint && !error ? <Text className="mt-1.5 text-xs text-ink-500">{hint}</Text> : null}
+      {hint && !error ? <Text className="mt-1 text-[11px] text-ink-500">{hint}</Text> : null}
       <FieldError message={error} />
     </View>
   )
