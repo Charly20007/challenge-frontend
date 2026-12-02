@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Currency } from '~/types/exchange'
-import { CURRENCY_LABEL, CURRENCY_SYMBOL } from '~/utils/format'
+import { CURRENCY_LABEL } from '~/utils/format'
 
+/** Caja de monto del Figma: monto en fondo gris y moneda en bloque azul oscuro. */
 defineProps<{
   label: string
   currency: Currency
@@ -10,35 +11,35 @@ defineProps<{
   loading?: boolean
   invalid?: boolean
 }>()
-const emit = defineEmits<{ input: [value: string] }>()
+const emit = defineEmits<{ input: [value: string]; currency: [] }>()
 const id = useId()
 </script>
 
 <template>
-  <div
-    class="flex overflow-hidden rounded-2xl border transition focus-within:ring-4"
-    :class="invalid ? 'border-danger-600 focus-within:ring-danger-100' : 'border-ink-100 focus-within:border-mint-500 focus-within:ring-mint-100'"
-  >
-    <div class="flex-1 px-4 py-3">
-      <label :for="id" class="block text-xs font-semibold text-ink-500">{{ label }}</label>
-      <div class="mt-1 flex items-center gap-1 text-2xl font-extrabold">
-        <span class="text-ink-300">{{ CURRENCY_SYMBOL[currency] }}</span>
-        <input
-          :id="id"
-          :value="value"
-          :readonly="readonly"
-          inputmode="decimal"
-          autocomplete="off"
-          class="w-full min-w-0 bg-transparent tabular-nums outline-none"
-          :class="{ 'animate-pulse text-ink-500': loading }"
-          :aria-invalid="invalid"
-          :aria-live="readonly ? 'polite' : undefined"
-          @input="emit('input', ($event.target as HTMLInputElement).value)"
-        />
-      </div>
+  <div class="flex h-16 overflow-hidden rounded-md" :class="{ 'ring-1 ring-danger-600': invalid }">
+    <div class="flex flex-1 flex-col justify-center bg-field px-4">
+      <label :for="id" class="text-xs text-ink-700">{{ label }}</label>
+      <input
+        :id="id"
+        :value="value"
+        :readonly="readonly"
+        inputmode="decimal"
+        autocomplete="off"
+        class="w-full min-w-0 bg-transparent text-lg font-bold tabular-nums outline-none"
+        :class="loading ? 'text-ink-500' : 'text-ink-900'"
+        :aria-invalid="invalid"
+        :aria-live="readonly ? 'polite' : undefined"
+        @input="emit('input', ($event.target as HTMLInputElement).value)"
+      />
     </div>
-    <div class="flex w-24 items-center sm:w-28 justify-center bg-ink-900 text-sm font-bold text-white">
+    <button
+      type="button"
+      class="flex w-[32%] items-center justify-center gap-1.5 bg-ink-900 text-sm font-bold text-white hover:bg-ink-800"
+      :aria-label="`Moneda: ${CURRENCY_LABEL[currency]}. Invertir monedas`"
+      @click="emit('currency')"
+    >
       {{ CURRENCY_LABEL[currency] }}
-    </div>
+      <AppIcon name="chevron-down" :size="14" />
+    </button>
   </div>
 </template>
