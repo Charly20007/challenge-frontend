@@ -5,23 +5,30 @@ export interface LoginPayload {
   password: string
 }
 
-export interface RegisterPayload {
-  firstName: string
-  lastName: string
-  documentType: DocumentType
-  documentNumber: string
-  birthDate: string
-  phone: string
+export interface Credentials {
   email: string
   password: string
 }
 
+/** Datos del onboarding ("Completa tus datos"). */
+export interface PersonalData {
+  fullName: string
+  documentType: DocumentType
+  documentNumber: string
+  phone: string
+  /** Formato DD/MM/AAAA */
+  birthDate: string
+}
+
+export type RegisterPayload = Credentials & PersonalData
+
 export interface User {
   id: string
+  fullName: string
   firstName: string
-  lastName: string
   email: string
   documentType: DocumentType
   documentNumber: string
   phone: string
+  koinks: number
 }

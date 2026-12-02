@@ -59,3 +59,16 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
+
+/** Aplica la máscara DD/MM/AAAA mientras se escribe. */
+export function maskDate(raw: string): string {
+  const digits = onlyDigits(raw, 8)
+  if (digits.length <= 2) return digits
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`
+}
+
+/** Oculta parte del número de cuenta: ******4444 */
+export function maskAccountNumber(value: string): string {
+  return value.length <= 4 ? value : `******${value.slice(-4)}`
+}

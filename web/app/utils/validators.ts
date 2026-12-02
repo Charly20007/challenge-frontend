@@ -55,10 +55,23 @@ export const isDocument =
     return rule.pattern.test(value) ? null : rule.message
   }
 
-/** Calcula la edad cumplida a partir de una fecha `YYYY-MM-DD`. */
+/** Convierte "DD/MM/AAAA" (o "AAAA-MM-DD") en [año, mes, día] validando que la fecha exista. */
+function parseDate(value: string): [number, number, number] | null {
+  const display = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value)
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  const parts = display ? [display[3], display[2], display[1]] : iso ? [iso[1], iso[2], iso[3]] : null
+  if (!parts) return null
+  const [year, month, day] = parts.map(Number) as [number, number, number]
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
+  return [year, month, day]
+}
+
+/** Calcula la edad cumplida a partir de una fecha `DD/MM/AAAA` o `AAAA-MM-DD`. */
 export function getAge(birthDate: string, today: Date = new Date()): number {
-  const [year, month, day] = birthDate.split('-').map(Number)
-  if (!year || !month || !day) return Number.NaN
+  const parsed = parseDate(birthDate)
+  if (!parsed) return Number.NaN
+  const [year, month, day] = parsed
   let age = today.getFullYear() - year
   const monthDiff = today.getMonth() + 1 - month
   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < day)) age--
@@ -73,6 +86,10 @@ export const isAdult =
     if (age > 120) return 'Ingresa una fecha válida'
     return age >= 18 ? null : 'Debes ser mayor de edad para registrarte'
   }
+
+/** Nombre y apellido: al menos dos palabras. */
+export const isFullName: Validator = (value) =>
+  value.trim().split(/\s+/).length >= 2 ? null : 'Ingresa tus nombres y apellidos'
 
 export const isPassword: Validator = (value) => {
   if (value.length < 8) return 'La contraseña debe tener al menos 8 caracteres'

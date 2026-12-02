@@ -17,6 +17,9 @@ export const catalogService = {
   findBank(id: string): Bank | undefined {
     return (banks as Bank[]).find((b) => b.id === id)
   },
+  accountTypeLabel(type: AccountType): string {
+    return ACCOUNT_TYPES.find((t) => t.value === type)?.label ?? type
+  },
   findSourceFund(id: string): SourceFund | undefined {
     return (sourceFunds as SourceFund[]).find((s) => s.id === id)
   },

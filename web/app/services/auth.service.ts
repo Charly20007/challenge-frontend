@@ -13,18 +13,19 @@ const STORAGE_KEY = 'kb:users'
 export const MOCK_DUPLICATE_DNI = '12345678'
 export const MOCK_INVALID_PHONE = '999999999'
 
-export const DEMO_USER: User & { password: string } = {
+type StoredUser = User & { password: string }
+
+export const DEMO_USER: StoredUser = {
   id: 'demo',
-  firstName: 'Usuario',
-  lastName: 'Demo',
+  fullName: 'Usuario Ejemplo',
+  firstName: 'Ejemplo',
   email: 'demo@kambista.com',
   password: 'Kambista123',
   documentType: 'DNI',
   documentNumber: '87654321',
   phone: '987654321',
+  koinks: 2500,
 }
-
-type StoredUser = User & { password: string }
 
 function readUsers(): StoredUser[] {
   if (!import.meta.client) return [DEMO_USER]
@@ -60,6 +61,11 @@ export const authService = {
     return { success: true, data: toPublicUser(user) }
   },
 
+  async isEmailTaken(email: string): Promise<boolean> {
+    await delay(300)
+    return readUsers().some((u) => u.email.toLowerCase() === email.trim().toLowerCase())
+  },
+
   async register(payload: RegisterPayload): Promise<APIResponse<User>> {
     await delay(900)
     const users = readUsers()
@@ -74,15 +80,17 @@ export const authService = {
       return apiError('DUPLICATE_EMAIL', 'Correo en uso', 'Ya existe una cuenta registrada con este correo.')
     }
 
+    const fullName = payload.fullName.trim().replace(/\s+/g, ' ')
     const user: StoredUser = {
       id: randomId('U-'),
-      firstName: payload.firstName.trim(),
-      lastName: payload.lastName.trim(),
+      fullName,
+      firstName: fullName.split(' ')[0] ?? fullName,
       email: payload.email.trim().toLowerCase(),
       password: payload.password,
       documentType: payload.documentType,
       documentNumber: payload.documentNumber,
       phone: payload.phone,
+      koinks: 0,
     }
     saveUser(user)
     return { success: true, data: toPublicUser(user) }

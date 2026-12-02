@@ -17,10 +17,20 @@ export interface ExchangeCalculation {
   savings: { amount: string; currency: string }
 }
 
+export interface Coupon {
+  code: string
+  /** Mejora del tipo de cambio en soles por dólar. */
+  rateImprovement: number
+}
+
 export interface Quote {
   originCurrency: Currency
   destinationCurrency: Currency
   amount: number
   exchange: number
+  /** Tipo de cambio final (con cupón si aplica). */
   rate: number
+  /** Tipo de cambio sin cupón. */
+  baseRate: number
+  couponCode: string | null
 }

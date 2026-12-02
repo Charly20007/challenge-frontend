@@ -1,3 +1,5 @@
+import type { Currency } from './exchange'
+
 export interface Bank {
   id: string
   name: string
@@ -10,3 +12,12 @@ export interface SourceFund {
 }
 
 export type AccountType = 'SAVINGS' | 'CHECKING'
+
+export interface BankAccount {
+  id: string
+  bankId: string
+  accountType: AccountType
+  currency: Currency
+  accountNumber: string
+  alias: string
+}
