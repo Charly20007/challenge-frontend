@@ -1,15 +1,28 @@
-/** Colores usados fuera de className (iconos, StatusBar, navegación). */
+/** Colores usados fuera de className (iconos, StatusBar, navegación). Valores del Figma. */
 export const colors = {
   ink900: '#060F26',
   ink800: '#0D1A3A',
-  ink700: '#1B2A52',
-  ink500: '#4B5878',
-  ink300: '#A3ABBF',
-  ink100: '#E6E9F0',
-  ink50: '#F4F6FA',
-  mint500: '#00E3C2',
-  mint600: '#00B89D',
-  mint100: '#D9FBF5',
-  danger600: '#D92D4B',
+  ink700: '#2B3247',
+  ink500: '#5B6275',
+  ink400: '#8A90A0',
+  ink300: '#B4B9C5',
+  ink200: '#D9DCE3',
+  ink100: '#E6E8EC',
+  ink50: '#F5F6F8',
+  mint500: '#62E1C4',
+  mint600: '#2CC4A2',
+  mint100: '#E3FAF4',
+  info700: '#1E3A8A',
+  warn700: '#B4531F',
+  danger600: '#E5484D',
+  brandBlue: '#1A73E8',
   white: '#FFFFFF',
+} as const
+
+export const fonts = {
+  regular: 'Montserrat_400Regular',
+  medium: 'Montserrat_500Medium',
+  semibold: 'Montserrat_600SemiBold',
+  bold: 'Montserrat_700Bold',
+  extrabold: 'Montserrat_800ExtraBold',
 } as const
