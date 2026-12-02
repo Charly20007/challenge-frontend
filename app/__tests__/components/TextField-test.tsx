@@ -15,7 +15,7 @@ describe('TextField', () => {
     expect(onChangeText).toHaveBeenCalledWith('987654')
   })
 
-  it('permite mostrar la contraseña', async () => {
+  it('permite mostrar la contraseña con el ícono del ojo', async () => {
     await render(<TextField label="Contraseña" value="secreto" onChangeText={jest.fn()} secureTextEntry />)
     expect(screen.getByLabelText('Contraseña')).toHaveProp('secureTextEntry', true)
     await fireEvent.press(screen.getByLabelText('Mostrar contraseña'))

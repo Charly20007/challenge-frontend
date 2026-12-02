@@ -2,14 +2,13 @@ import { authService, DEMO_USER, MOCK_DUPLICATE_DNI, MOCK_INVALID_PHONE } from '
 import type { RegisterPayload } from '@/types/auth'
 
 const payload: RegisterPayload = {
-  firstName: 'Ana',
-  lastName: 'Pérez',
-  documentType: 'DNI',
-  documentNumber: '55667788',
-  birthDate: '20/05/1995',
-  phone: '987111222',
   email: 'ana.test@correo.com',
   password: 'Clave2026',
+  fullName: 'Ana  Lucía Pérez',
+  documentType: 'DNI',
+  documentNumber: '55667788',
+  phone: '987111222',
+  birthDate: '20/05/1995',
 }
 
 async function run<T>(promise: Promise<T>) {
@@ -24,6 +23,7 @@ describe('authService (mock)', () => {
   it('inicia sesión con el usuario demo', async () => {
     const response = await run(authService.login({ email: DEMO_USER.email, password: DEMO_USER.password }))
     expect(response.success).toBe(true)
+    if (response.success) expect(response.data).not.toHaveProperty('password')
   })
 
   it('rechaza credenciales incorrectas', async () => {
@@ -44,10 +44,11 @@ describe('authService (mock)', () => {
     expect(response).toMatchObject({ success: false, data: { name: 'INVALID_PHONE' } })
   })
 
-  it('registra y luego permite iniciar sesión', async () => {
+  it('registra, normaliza el nombre y luego permite iniciar sesión', async () => {
     const registered = await run(authService.register(payload))
-    expect(registered.success).toBe(true)
+    expect(registered).toMatchObject({ success: true, data: { fullName: 'Ana Lucía Pérez', firstName: 'Ana' } })
+    expect(await run(authService.isEmailTaken(payload.email))).toBe(true)
     const login = await run(authService.login({ email: payload.email, password: payload.password }))
-    expect(login).toMatchObject({ success: true, data: { firstName: 'Ana' } })
+    expect(login.success).toBe(true)
   })
 })

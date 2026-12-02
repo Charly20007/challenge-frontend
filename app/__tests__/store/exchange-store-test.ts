@@ -1,22 +1,34 @@
 import { exchangeService } from '@/services/exchange.service'
 import {
+  applyCouponRate,
   estimateExchange,
   selectAmountError,
+  selectAppliedRate,
   selectCanOperate,
+  selectExchange,
+  selectKoins,
   selectQuote,
   useExchangeStore,
 } from '@/store/exchange.store'
 
 jest.mock('@/services/exchange.service')
+jest.mock('@/services/mock', () => ({ delay: () => Promise.resolve(), randomId: () => 'X' }))
 
 const RATE = { bid: 3.448, ask: 3.487, date: '2026-12-01', created: '2026-12-02T00:00:00Z' }
 const mocked = jest.mocked(exchangeService)
 const initialState = useExchangeStore.getState()
 
-describe('estimateExchange', () => {
+describe('cálculos', () => {
   it('PEN -> USD usa venta y USD -> PEN usa compra', () => {
     expect(estimateExchange(3487, 'PEN', RATE)).toEqual({ rate: 3.487, exchange: 1000 })
     expect(estimateExchange(100, 'USD', RATE)).toEqual({ rate: 3.448, exchange: 344.8 })
+  })
+
+  it('el cupón mejora el tipo de cambio a favor del usuario', () => {
+    const coupon = { code: 'MICASA21', rateImprovement: 0.011 }
+    expect(applyCouponRate(3.422, 'USD', coupon)).toBe(3.433)
+    expect(applyCouponRate(3.487, 'PEN', coupon)).toBe(3.476)
+    expect(applyCouponRate(3.487, 'PEN', null)).toBe(3.487)
   })
 })
 
@@ -44,7 +56,8 @@ describe('useExchangeStore', () => {
     await jest.runAllTimersAsync()
     const state = useExchangeStore.getState()
     expect(state.rate).toMatchObject({ bid: 3.448, ask: 3.487 })
-    expect(state.exchange).toBe(3448)
+    expect(selectExchange(state)).toBe(3448)
+    expect(selectKoins(state)).toBe(1000)
     expect(selectCanOperate(state)).toBe(true)
   })
 
@@ -55,7 +68,7 @@ describe('useExchangeStore', () => {
 
     useExchangeStore.getState().setAmount('10')
     useExchangeStore.getState().setAmount('100')
-    expect(useExchangeStore.getState().exchange).toBe(344.8)
+    expect(selectExchange(useExchangeStore.getState())).toBe(344.8)
     expect(useExchangeStore.getState().calculating).toBe(true)
 
     await jest.runAllTimersAsync()
@@ -63,12 +76,25 @@ describe('useExchangeStore', () => {
     expect(useExchangeStore.getState().calculating).toBe(false)
   })
 
-  it('invierte la dirección del cambio', async () => {
+  it('las pestañas Compra/Venta definen la moneda de origen', async () => {
     await useExchangeStore.getState().init()
-    useExchangeStore.getState().swapCurrencies()
+    useExchangeStore.getState().setOriginCurrency('PEN')
     await jest.runAllTimersAsync()
-    const quote = selectQuote(useExchangeStore.getState())
-    expect(quote).toMatchObject({ originCurrency: 'PEN', destinationCurrency: 'USD', exchange: 286.78 })
+    expect(selectQuote(useExchangeStore.getState())).toMatchObject({ originCurrency: 'PEN', destinationCurrency: 'USD', exchange: 286.78 })
+  })
+
+  it('aplica un cupón válido y lo refleja en la cotización', async () => {
+    await useExchangeStore.getState().init()
+    await jest.runAllTimersAsync()
+    await expect(useExchangeStore.getState().applyCoupon('micasa21')).resolves.toBe(true)
+    const state = useExchangeStore.getState()
+    expect(selectAppliedRate(state)).toBe(3.459)
+    expect(selectQuote(state)).toMatchObject({ rate: 3.459, baseRate: 3.448, couponCode: 'MICASA21', exchange: 3459 })
+  })
+
+  it('muestra error con un cupón inválido', async () => {
+    await expect(useExchangeStore.getState().applyCoupon('NOEXISTE')).resolves.toBe(false)
+    expect(useExchangeStore.getState().couponError).toMatch(/no existe/)
   })
 
   it('valida el monto', () => {

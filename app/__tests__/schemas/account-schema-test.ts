@@ -1,6 +1,6 @@
 import { bankAccountSchema } from '@/schemas/account.schema'
 
-const valid = { bankId: '1', accountType: 'SAVINGS', currency: 'PEN', accountNumber: '19312345678901', alias: '' }
+const valid = { accountType: 'SAVINGS', bankId: '5', currency: 'PEN', accountNumber: '0001234444', alias: 'Sueldo', isOwner: true }
 
 describe('bankAccountSchema', () => {
   it('acepta una cuenta válida', async () => {
@@ -13,8 +13,9 @@ describe('bankAccountSchema', () => {
     )
   })
 
-  it('requiere banco y longitud mínima', async () => {
-    await expect(bankAccountSchema.validateAt('bankId', { ...valid, bankId: '' })).rejects.toThrow('Selecciona un banco')
+  it('requiere entidad financiera, longitud mínima y declarar que la cuenta es propia', async () => {
+    await expect(bankAccountSchema.validateAt('bankId', { ...valid, bankId: '' })).rejects.toThrow('Selecciona la entidad financiera')
     await expect(bankAccountSchema.validateAt('accountNumber', { ...valid, accountNumber: '123' })).rejects.toThrow(/al menos 10/)
+    await expect(bankAccountSchema.validateAt('isOwner', { ...valid, isOwner: false })).rejects.toThrow('Debes declarar que la cuenta es tuya')
   })
 })

@@ -1,21 +1,20 @@
-import { buildRegisterSchema, loginSchema, type RegisterForm } from '@/schemas/auth.schema'
+import { buildPersonalDataSchema, credentialsSchema, loginSchema, type PersonalDataForm } from '@/schemas/auth.schema'
 
 const TODAY = new Date(2026, 11, 2)
-const schema = buildRegisterSchema(TODAY)
+const schema = buildPersonalDataSchema(TODAY)
 
-const valid: RegisterForm = {
-  firstName: 'Ana Lucía',
-  lastName: 'Pérez',
+const valid: PersonalDataForm = {
+  fullName: 'Ana Lucía Pérez',
   documentType: 'DNI',
   documentNumber: '11223344',
-  birthDate: '20/05/1995',
   phone: '987111222',
-  email: 'ana@correo.com',
-  password: 'Clave2026',
+  birthDate: '20/05/1995',
+  previousExchangePlace: '',
   acceptTerms: true,
+  acceptDataPolicy: true,
 }
 
-async function errorFor(values: Partial<RegisterForm>, path: keyof RegisterForm) {
+async function errorFor(values: Partial<PersonalDataForm>, path: keyof PersonalDataForm) {
   try {
     await schema.validateAt(path, { ...valid, ...values })
     return null
@@ -24,14 +23,18 @@ async function errorFor(values: Partial<RegisterForm>, path: keyof RegisterForm)
   }
 }
 
-describe('registerSchema', () => {
+describe('personalDataSchema (Completa tus datos)', () => {
   it('acepta datos válidos', async () => {
     await expect(schema.isValid(valid)).resolves.toBe(true)
   })
 
-  it('rechaza nombres con números o caracteres especiales', async () => {
-    expect(await errorFor({ firstName: 'Ana1' }, 'firstName')).toMatch(/Solo se permiten letras/)
-    expect(await errorFor({ lastName: 'Pérez-Gómez' }, 'lastName')).toMatch(/Solo se permiten letras/)
+  it('valida el nombre completo', async () => {
+    expect(await errorFor({ fullName: 'Ana1 Pérez' }, 'fullName')).toMatch(/Solo se permiten letras/)
+    expect(await errorFor({ fullName: 'Ana' }, 'fullName')).toBe('Ingresa tus nombres y apellidos')
+  })
+
+  it('exige elegir el tipo de documento', async () => {
+    expect(await errorFor({ documentType: undefined }, 'documentType')).toBe('Selecciona el tipo de documento')
   })
 
   it.each([
@@ -53,13 +56,26 @@ describe('registerSchema', () => {
     expect(await errorFor({ birthDate: '31/02/1990' }, 'birthDate')).toMatch(/fecha válida/)
   })
 
-  it('valida teléfono de 9 dígitos y correo', async () => {
+  it('valida el celular de 9 dígitos', async () => {
     expect(await errorFor({ phone: '98711122' }, 'phone')).toBe('El celular debe tener 9 dígitos')
-    expect(await errorFor({ email: 'ana@' }, 'email')).toBe('Ingresa un correo electrónico válido')
   })
 
-  it('exige aceptar los términos', async () => {
+  it('exige aceptar términos y política de datos', async () => {
     expect(await errorFor({ acceptTerms: false }, 'acceptTerms')).toBe('Debes aceptar los términos y condiciones')
+    expect(await errorFor({ acceptDataPolicy: false }, 'acceptDataPolicy')).toBe('Debes aceptar la política de tratamiento de datos')
+  })
+})
+
+describe('credentialsSchema (Crea tu cuenta)', () => {
+  it('valida correo, contraseña y confirmación', async () => {
+    await expect(credentialsSchema.isValid({ email: 'ana@correo.com', password: 'Clave2026', confirmPassword: 'Clave2026' })).resolves.toBe(true)
+    await expect(
+      credentialsSchema.validateAt('confirmPassword', { email: 'ana@correo.com', password: 'Clave2026', confirmPassword: 'Otra2026' }),
+    ).rejects.toThrow('Las contraseñas no coinciden')
+    await expect(credentialsSchema.validateAt('password', { email: '', password: 'corta', confirmPassword: '' })).rejects.toThrow(/8 caracteres/)
+    await expect(credentialsSchema.validateAt('email', { email: 'ana@', password: '', confirmPassword: '' })).rejects.toThrow(
+      'Ingresa un correo electrónico válido',
+    )
   })
 })
 

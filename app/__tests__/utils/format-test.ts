@@ -43,6 +43,6 @@ describe('format utils', () => {
 
   it('onlyDigits y maskAccountNumber', () => {
     expect(onlyDigits('98a7-65', 4)).toBe('9876')
-    expect(maskAccountNumber('19312345678901')).toBe('•••• 8901')
+    expect(maskAccountNumber('19312345678901')).toBe('******8901')
   })
 })
