@@ -59,7 +59,7 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Oculta parte del número de cuenta: ****7890 */
+/** Oculta parte del número de cuenta: ******7890 */
 export function maskAccountNumber(value: string): string {
-  return value.length <= 4 ? value : `•••• ${value.slice(-4)}`
+  return value.length <= 4 ? value : `******${value.slice(-4)}`
 }

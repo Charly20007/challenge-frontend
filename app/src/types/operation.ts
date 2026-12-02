@@ -3,8 +3,8 @@ import type { Currency, Quote } from './exchange'
 
 export interface OperationDetails {
   originBankId: string
-  sourceFundId: string
   destinationAccountId: string
+  sourceFundId: string
 }
 
 export interface VoucherFile {
@@ -23,13 +23,15 @@ export interface Operation {
   sourceFund: SourceFund
   destinationAccount: BankAccount
   destinationBank: Bank
-  operationNumber: string
   voucher: VoucherFile
+  estimatedTime: string
 }
 
 export interface KambistaAccount {
   bankId: string
   holder: string
+  ruc: string
+  accountType: string
   currency: Currency
   accountNumber: string
   cci: string

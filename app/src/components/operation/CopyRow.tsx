@@ -1,9 +1,19 @@
+import { Ionicons } from '@expo/vector-icons'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { Text } from '@/components/ui'
+import { colors } from '@/constants/theme'
 
-export function CopyRow({ label, value }: { label: string; value: string }) {
+interface CopyRowProps {
+  label: string
+  value: string
+  copyable?: boolean
+}
+
+/** Dato de la cuenta de Kambista con botón de copiar. */
+export function CopyRow({ label, value, copyable = true }: CopyRowProps) {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -13,25 +23,22 @@ export function CopyRow({ label, value }: { label: string; value: string }) {
   }, [copied])
 
   async function copy() {
-    await Clipboard.setStringAsync(value.replace(/-/g, ''))
+    await Clipboard.setStringAsync(value.replace(/[^\d.A-Za-z]/g, ''))
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     setCopied(true)
   }
 
   return (
-    <View className="flex-row items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3">
-      <View className="flex-1">
-        <Text className="text-xs text-ink-500">{label}</Text>
-        <Text className="mt-0.5 text-base font-bold text-ink-900">{value}</Text>
+    <View>
+      <Text className="text-[10px] font-semibold text-ink-700">{label}</Text>
+      <View className="mt-0.5 flex-row items-center gap-2">
+        <Text className="text-[13px] font-bold text-ink-900">{value}</Text>
+        {copyable ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Copiar ${label}`} onPress={() => void copy()} hitSlop={8}>
+            <Ionicons name={copied ? 'checkmark-done' : 'copy-outline'} size={14} color={copied ? colors.mint600 : colors.ink500} />
+          </Pressable>
+        ) : null}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Copiar ${label}`}
-        onPress={() => void copy()}
-        className={`rounded-xl px-3 py-2 ${copied ? 'bg-mint-500' : 'bg-ink-50'}`}
-      >
-        <Text className="text-xs font-bold text-ink-900">{copied ? '¡Copiado!' : 'Copiar'}</Text>
-      </Pressable>
     </View>
   )
 }

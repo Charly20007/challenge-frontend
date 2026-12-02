@@ -1,14 +1,15 @@
 import type { Currency } from '@/types/exchange'
 import type { KambistaAccount } from '@/types/operation'
 
-/** Cuentas de Kambista para recibir transferencias (datos ficticios de demostración). */
-const HOLDER = 'Kambista S.A.C.'
+/** Cuentas de Kambista para recibir transferencias (datos de demostración del Figma). */
+const HOLDER = 'Kambista SAC'
+const RUC = '20601708141'
 
 export const KAMBISTA_ACCOUNTS: KambistaAccount[] = [
-  { bankId: '1', holder: HOLDER, currency: 'PEN', accountNumber: '193-0000000-0-01', cci: '002-193-000000000001-11' },
-  { bankId: '1', holder: HOLDER, currency: 'USD', accountNumber: '193-0000000-1-02', cci: '002-193-000000000102-12' },
-  { bankId: '2', holder: HOLDER, currency: 'PEN', accountNumber: '200-0000000001', cci: '003-200-000000000001-31' },
-  { bankId: '2', holder: HOLDER, currency: 'USD', accountNumber: '200-0000000002', cci: '003-200-000000000002-32' },
+  { bankId: '1', holder: HOLDER, ruc: RUC, accountType: 'Corriente', currency: 'PEN', accountNumber: '1931000000001', cci: '00219300100000000111' },
+  { bankId: '1', holder: HOLDER, ruc: RUC, accountType: 'Corriente', currency: 'USD', accountNumber: '1931000000002', cci: '00219300100000000212' },
+  { bankId: '2', holder: HOLDER, ruc: RUC, accountType: 'Corriente', currency: 'PEN', accountNumber: '2010100000000', cci: '00320001010000000031' },
+  { bankId: '2', holder: HOLDER, ruc: RUC, accountType: 'Corriente', currency: 'USD', accountNumber: '2010100000001', cci: '00320001010000000132' },
 ]
 
 /** Cuenta en el mismo banco si existe; si no, transferencia interbancaria vía CCI a Interbank. */
@@ -17,4 +18,11 @@ export function findKambistaAccount(bankId: string, currency: Currency) {
   if (sameBank) return { account: sameBank, interbank: false }
   const fallback = KAMBISTA_ACCOUNTS.find((a) => a.bankId === '2' && a.currency === currency)!
   return { account: fallback, interbank: true }
+}
+
+/** Bancos con validación en 15 minutos (resto: 1 día hábil). */
+const FAST_BANKS = ['1', '2', '4', '7']
+
+export function estimatedWaitTime(bankId: string): string {
+  return FAST_BANKS.includes(bankId) ? '15 min' : '1 día hábil'
 }

@@ -1,33 +1,32 @@
-import { Ionicons } from '@expo/vector-icons'
-import { Text, View } from 'react-native'
-import { colors } from '@/constants/theme'
+import { View } from 'react-native'
+import { Text } from '@/components/ui'
 
-const STEPS = ['Datos', 'Transferencia', 'Voucher', 'Listo']
+const STEPS = ['Completa', 'Transfiere', 'Constancia']
 
+/** Stepper de 3 pasos del Figma: puntos unidos por una línea. */
 export function OperationStepper({ current }: { current: number }) {
   return (
-    <View accessibilityLabel={`Paso ${current + 1} de ${STEPS.length}: ${STEPS[current]}`} className="mb-6 flex-row items-center">
-      {STEPS.map((step, index) => {
-        const done = index < current
-        const active = index === current
-        return (
-          <View key={step} className="flex-1 flex-row items-center">
-            <View className="items-center">
-              <View
-                className={`h-8 w-8 items-center justify-center rounded-full ${done ? 'bg-mint-500' : active ? 'bg-ink-900' : 'border-2 border-ink-100 bg-white'}`}
-              >
-                {done ? (
-                  <Ionicons name="checkmark" size={16} color={colors.ink900} />
-                ) : (
-                  <Text className={`text-xs font-bold ${active ? 'text-white' : 'text-ink-300'}`}>{index + 1}</Text>
-                )}
-              </View>
-              <Text className={`mt-1 text-[10px] font-semibold ${index <= current ? 'text-ink-900' : 'text-ink-300'}`}>{step}</Text>
-            </View>
-            {index < STEPS.length - 1 ? <View className={`mx-1 mb-4 h-0.5 flex-1 ${done ? 'bg-mint-500' : 'bg-ink-100'}`} /> : null}
+    <View accessibilityLabel={`Paso ${current + 1} de ${STEPS.length}: ${STEPS[current]}`} className="bg-white px-4 pb-3">
+      <View className="mx-5 flex-row items-center">
+        {STEPS.map((step, index) => (
+          <View key={step} className={`flex-row items-center ${index < STEPS.length - 1 ? 'flex-1' : ''}`}>
+            <View className={`h-2 w-2 rounded-full ${index <= current ? 'bg-ink-900' : 'bg-ink-300'}`} />
+            {index < STEPS.length - 1 ? <View className={`h-px flex-1 ${index < current ? 'bg-ink-900' : 'bg-ink-300'}`} /> : null}
           </View>
-        )
-      })}
+        ))}
+      </View>
+      <View className="mt-1 flex-row justify-between">
+        {STEPS.map((step, index) => (
+          <Text
+            key={step}
+            className={`w-16 text-[10px] ${index === 0 ? 'text-left' : index === STEPS.length - 1 ? 'text-right' : 'text-center'} ${
+              index <= current ? 'font-bold text-ink-900' : 'text-ink-400'
+            }`}
+          >
+            {step}
+          </Text>
+        ))}
+      </View>
     </View>
   )
 }

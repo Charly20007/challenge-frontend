@@ -2,22 +2,22 @@ import { Ionicons } from '@expo/vector-icons'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { Redirect, router } from 'expo-router'
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
-import { Pressable, Text, View } from 'react-native'
+import { useForm } from 'react-hook-form'
+import { Pressable, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
-import { AccountCard } from '@/components/accounts/AccountCard'
+import { accountTitle } from '@/components/accounts/AccountCard'
 import { FormSelectField } from '@/components/form/FormSelectField'
 import { OperationStepper } from '@/components/operation/OperationStepper'
 import { QuoteSummary } from '@/components/operation/QuoteSummary'
-import { Button, FieldError, Header, Screen } from '@/components/ui'
+import { AlertBanner, Button, Header, Screen, Text } from '@/components/ui'
 import { colors } from '@/constants/theme'
 import { operationDetailsSchema, type OperationDetailsForm } from '@/schemas/operation.schema'
 import { catalogService } from '@/services/catalog.service'
 import { selectAccountsByCurrency, useAccountsStore } from '@/store/accounts.store'
 import { useOperationStore } from '@/store/operation.store'
-import { CURRENCY_LABEL } from '@/utils/format'
+import { maskAccountNumber } from '@/utils/format'
 
-const BANK_OPTIONS = catalogService.getBanks().map((b) => ({ value: b.id, label: b.name, description: b.alias }))
+const BANK_OPTIONS = catalogService.getBanks().map((b) => ({ value: b.id, label: b.name }))
 const FUND_OPTIONS = catalogService.getSourceFunds().map((s) => ({ value: s.id, label: s.name }))
 
 export default function OperationDetailsScreen() {
@@ -26,11 +26,11 @@ export default function OperationDetailsScreen() {
   const setDetails = useOperationStore((s) => s.setDetails)
   const accounts = useAccountsStore(useShallow(selectAccountsByCurrency(quote?.destinationCurrency ?? 'PEN')))
 
-  const { control, handleSubmit, setValue, getValues } = useForm<OperationDetailsForm>({
+  const { control, handleSubmit, setValue, getValues, formState } = useForm<OperationDetailsForm>({
     resolver: yupResolver(operationDetailsSchema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
-    defaultValues: details ?? { originBankId: '', sourceFundId: '', destinationAccountId: '' },
+    defaultValues: details ?? { originBankId: '', destinationAccountId: '', sourceFundId: '' },
   })
 
   // Si se acaba de crear una cuenta y no hay ninguna elegida, se selecciona automáticamente
@@ -43,7 +43,7 @@ export default function OperationDetailsScreen() {
 
   if (!quote) return <Redirect href="/" />
 
-  const destinationLabel = CURRENCY_LABEL[quote.destinationCurrency].toLowerCase()
+  const accountOptions = accounts.map((a) => ({ value: a.id, label: accountTitle(a), description: maskAccountNumber(a.accountNumber) }))
 
   const onSubmit = handleSubmit((values) => {
     setDetails(values)
@@ -51,42 +51,76 @@ export default function OperationDetailsScreen() {
   })
 
   return (
-    <Screen edges={['top', 'bottom']} footer={<Button title="Continuar" onPress={onSubmit} testID="details-continue" />}>
-      <Header title="Crea tu operación" fallbackHref="/" />
-      <OperationStepper current={0} />
-      <QuoteSummary quote={quote} />
-
-      <View className="gap-5">
-        <Text className="text-base font-extrabold text-ink-900">
-          ¿Desde qué banco nos envías tus {CURRENCY_LABEL[quote.originCurrency].toLowerCase()}?
-        </Text>
-        <FormSelectField control={control} name="originBankId" label="Banco de origen" placeholder="Selecciona tu banco" options={BANK_OPTIONS} />
-        <FormSelectField control={control} name="sourceFundId" label="Origen de los fondos" placeholder="Selecciona el origen" options={FUND_OPTIONS} />
-
-        <Text className="mt-2 text-base font-extrabold text-ink-900">¿En qué cuenta recibes tus {destinationLabel}?</Text>
-        <Controller
+    <Screen
+      edges={['top', 'bottom']}
+      header={
+        <>
+          <Header title="Completa los datos" fallbackHref="/" />
+          <OperationStepper current={0} />
+        </>
+      }
+      footer={<Button title="Continuar" onPress={onSubmit} disabled={!formState.isValid} testID="details-continue" />}
+    >
+      <View className="gap-4">
+        <QuoteSummary quote={quote} />
+        <AlertBanner
+          variant="info"
+          message={
+            <Text className="text-[11px] text-info-700">
+              Tiempo estimado de espera <Text className="font-bold">BCP, Interbank, BanBif, Pichincha:</Text> 15 minutos.{'\n'}
+              <Text className="font-bold">Otros bancos:</Text> 1 día hábil
+            </Text>
+          }
+        />
+        <FormSelectField
+          control={control}
+          name="originBankId"
+          label="¿Desde qué banco nos envías tu dinero?"
+          placeholder="Selecciona"
+          options={BANK_OPTIONS}
+          testID="origin-bank"
+        />
+        <FormSelectField
           control={control}
           name="destinationAccountId"
-          render={({ field: { value, onChange }, fieldState }) => (
-            <View accessibilityRole="radiogroup" className="gap-3">
-              {accounts.map((account) => (
-                <AccountCard key={account.id} account={account} selected={value === account.id} onPress={() => onChange(account.id)} />
-              ))}
-              {accounts.length === 0 ? (
-                <Text className="text-sm text-ink-500">No tienes cuentas en {destinationLabel}. Agrega una para continuar.</Text>
-              ) : null}
-              <FieldError message={fieldState.error?.message} />
-            </View>
+          label="¿En qué cuenta deseas recibir tu dinero?"
+          sheetTitle="Selecciona tu cuenta destino"
+          placeholder="Selecciona"
+          options={accountOptions}
+          testID="destination-account"
+          footer={(close) => (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                close()
+                router.push({ pathname: '/accounts/new', params: { currency: quote.destinationCurrency } })
+              }}
+              className="flex-row items-center gap-3 px-5 py-4"
+            >
+              <View className="h-6 w-6 items-center justify-center rounded border border-ink-900">
+                <Ionicons name="add" size={16} color={colors.ink900} />
+              </View>
+              <Text className="text-xs text-ink-900">Agregar cuenta</Text>
+            </Pressable>
           )}
         />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/accounts/new', params: { currency: quote.destinationCurrency } })}
-          className="flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink-300 py-4"
-        >
-          <Ionicons name="add-circle-outline" size={20} color={colors.ink700} />
-          <Text className="text-sm font-bold text-ink-700">Agregar cuenta en {destinationLabel}</Text>
-        </Pressable>
+        <AlertBanner
+          variant="warning"
+          message={
+            <Text className="text-[11px] text-warn-700">
+              Recuerda que las cuentas deben estar <Text className="font-bold">a tu nombre.</Text> Kambista no transfiere a{' '}
+              <Text className="font-bold">cuentas de terceros</Text>
+            </Text>
+          }
+        />
+        <FormSelectField
+          control={control}
+          name="sourceFundId"
+          label="Origen de fondos"
+          placeholder="Selecciona"
+          options={FUND_OPTIONS}
+          testID="source-fund"
+        />
       </View>
     </Screen>
   )
