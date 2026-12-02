@@ -1,19 +1,32 @@
 import { create } from 'zustand'
+import { couponService } from '@/services/coupon.service'
 import { toAPIError } from '@/services/errors'
 import { exchangeService } from '@/services/exchange.service'
 import type { APIError } from '@/types/api'
-import type { Currency, ExchangeRate, Quote } from '@/types/exchange'
+import type { Coupon, Currency, ExchangeRate, Quote } from '@/types/exchange'
 import { parseAmount } from '@/utils/format'
 
 export const MIN_AMOUNT = 1
 export const MAX_AMOUNT = 1_000_000
 export const DEBOUNCE_MS = 350
 
+const round2 = (value: number) => Math.round(value * 100) / 100
+
+/** Monto que recibe el usuario con un tipo de cambio dado. */
+export function convert(amount: number, origin: Currency, rate: number) {
+  return round2(origin === 'PEN' ? amount / rate : amount * rate)
+}
+
 /** Estimación local: PEN→USD usa venta (ask); USD→PEN usa compra (bid). */
 export function estimateExchange(amount: number, origin: Currency, rate: Pick<ExchangeRate, 'bid' | 'ask'>) {
   const appliedRate = origin === 'PEN' ? rate.ask : rate.bid
-  const exchange = origin === 'PEN' ? amount / appliedRate : amount * appliedRate
-  return { rate: appliedRate, exchange: Math.round(exchange * 100) / 100 }
+  return { rate: appliedRate, exchange: convert(amount, origin, appliedRate) }
+}
+
+/** El cupón mejora el tipo de cambio a favor del usuario. */
+export function applyCouponRate(rate: number, origin: Currency, coupon: Coupon | null) {
+  if (!coupon || rate <= 0) return rate
+  return Number((origin === 'PEN' ? rate - coupon.rateImprovement : rate + coupon.rateImprovement).toFixed(3))
 }
 
 export function getAmountError(amount: number): string | null {
@@ -29,16 +42,23 @@ interface ExchangeState {
   rateError: APIError | null
   originCurrency: Currency
   amountInput: string
-  exchange: number
-  appliedRate: number
+  /** Respuesta de la API (sin cupón). */
+  apiExchange: number
+  apiRate: number
   savings: { amount: string; currency: string } | null
   calculating: boolean
   calcError: APIError | null
+  coupon: Coupon | null
+  couponLoading: boolean
+  couponError: string | null
   fetchRate: () => Promise<void>
   init: () => Promise<void>
   setAmount: (value: string) => void
+  setOriginCurrency: (currency: Currency) => void
   swapCurrencies: () => void
   calculate: () => Promise<void>
+  applyCoupon: (code: string) => Promise<boolean>
+  removeCoupon: () => void
 }
 
 const destinationOf = (origin: Currency): Currency => (origin === 'PEN' ? 'USD' : 'PEN')
@@ -55,8 +75,8 @@ export const useExchangeStore = create<ExchangeState>()((set, get) => {
     const estimate = rate && !invalid ? estimateExchange(amount, originCurrency, rate) : null
     set({
       calcError: null,
-      exchange: estimate?.exchange ?? 0,
-      appliedRate: estimate?.rate ?? get().appliedRate,
+      apiExchange: estimate?.exchange ?? 0,
+      apiRate: estimate?.rate ?? get().apiRate,
       calculating: !invalid,
     })
     clearTimeout(timer)
@@ -69,11 +89,14 @@ export const useExchangeStore = create<ExchangeState>()((set, get) => {
     rateError: null,
     originCurrency: 'USD',
     amountInput: '1000',
-    exchange: 0,
-    appliedRate: 0,
+    apiExchange: 0,
+    apiRate: 0,
     savings: null,
     calculating: false,
     calcError: null,
+    coupon: null,
+    couponLoading: false,
+    couponError: null,
 
     async fetchRate() {
       set({ rateLoading: true, rateError: null })
@@ -96,6 +119,12 @@ export const useExchangeStore = create<ExchangeState>()((set, get) => {
       schedule()
     },
 
+    setOriginCurrency(currency) {
+      if (currency === get().originCurrency) return
+      set({ originCurrency: currency })
+      schedule()
+    },
+
     swapCurrencies() {
       set({ originCurrency: destinationOf(get().originCurrency) })
       schedule()
@@ -106,7 +135,7 @@ export const useExchangeStore = create<ExchangeState>()((set, get) => {
       const { amountInput, originCurrency } = get()
       const amount = parseAmount(amountInput)
       if (getAmountError(amount)) {
-        set({ calculating: false, exchange: 0 })
+        set({ calculating: false, apiExchange: 0 })
         return
       }
       controller = new AbortController()
@@ -116,8 +145,8 @@ export const useExchangeStore = create<ExchangeState>()((set, get) => {
         if (signal.aborted) return
         const rate = get().rate
         set({
-          exchange: result.exchange,
-          appliedRate: result.rate,
+          apiExchange: result.exchange,
+          apiRate: result.rate,
           savings: result.savings,
           rate: rate ? { ...rate, ...result.tc } : rate,
           calcError: result.data.operate
@@ -130,6 +159,27 @@ export const useExchangeStore = create<ExchangeState>()((set, get) => {
         set({ calcError: toAPIError(error), calculating: false })
       }
     },
+
+    async applyCoupon(code) {
+      if (!code.trim()) {
+        set({ couponError: 'Ingresa un cupón' })
+        return false
+      }
+      set({ couponLoading: true, couponError: null })
+      try {
+        const response = await couponService.validate(code)
+        if (!response.success) {
+          set({ couponError: response.data.message })
+          return false
+        }
+        set({ coupon: response.data })
+        return true
+      } finally {
+        set({ couponLoading: false })
+      }
+    },
+
+    removeCoupon: () => set({ coupon: null, couponError: null }),
   }
 })
 
@@ -137,12 +187,20 @@ export const useExchangeStore = create<ExchangeState>()((set, get) => {
 export const selectDestinationCurrency = (s: ExchangeState) => destinationOf(s.originCurrency)
 export const selectAmount = (s: ExchangeState) => parseAmount(s.amountInput)
 export const selectAmountError = (s: ExchangeState) => getAmountError(parseAmount(s.amountInput))
+export const selectAppliedRate = (s: ExchangeState) => applyCouponRate(s.apiRate, s.originCurrency, s.coupon)
+export const selectExchange = (s: ExchangeState) =>
+  s.coupon && s.apiRate > 0 ? convert(parseAmount(s.amountInput), s.originCurrency, selectAppliedRate(s)) : s.apiExchange
 export const selectCanOperate = (s: ExchangeState) =>
-  !!s.rate && !selectAmountError(s) && !s.calculating && !s.calcError && s.exchange > 0
+  !!s.rate && !selectAmountError(s) && !s.calculating && !s.calcError && s.apiExchange > 0
+/** Koins de demostración: 1 koin por cada dólar cambiado. */
+export const selectKoins = (s: ExchangeState) =>
+  Math.floor(s.originCurrency === 'USD' ? parseAmount(s.amountInput) : selectExchange(s))
 export const selectQuote = (s: ExchangeState): Quote => ({
   originCurrency: s.originCurrency,
   destinationCurrency: destinationOf(s.originCurrency),
   amount: parseAmount(s.amountInput),
-  exchange: s.exchange,
-  rate: s.appliedRate,
+  exchange: selectExchange(s),
+  rate: selectAppliedRate(s),
+  baseRate: s.apiRate,
+  couponCode: s.coupon?.code ?? null,
 })

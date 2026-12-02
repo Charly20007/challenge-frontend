@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
-import { Alert, Platform, Text, View } from 'react-native'
+import { Alert, Platform, View } from 'react-native'
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated'
 import { AccountCard } from '@/components/accounts/AccountCard'
-import { Button, Header, Screen } from '@/components/ui'
+import { Button, Header, Screen, Text } from '@/components/ui'
 import { colors } from '@/constants/theme'
 import { useAccountsStore } from '@/store/accounts.store'
 import type { BankAccount } from '@/types/catalog'
@@ -25,16 +25,17 @@ export default function AccountsScreen() {
   const remove = useAccountsStore((s) => s.remove)
 
   return (
-    <Screen footer={<Button title="Agregar cuenta" onPress={() => router.push('/accounts/new')} testID="add-account" />}>
-      <Header title="Mis cuentas" subtitle="Aquí recibirás el dinero de tus operaciones." back={false} />
-
+    <Screen
+      header={<Header title="Mis cuentas" back={false} />}
+      footer={<Button title="Agregar cuenta" onPress={() => router.push('/accounts/new')} testID="add-account" />}
+    >
       {accounts.length === 0 ? (
         <View className="flex-1 items-center justify-center py-16">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-mint-100">
-            <Ionicons name="card-outline" size={36} color={colors.mint600} />
+          <View className="h-16 w-16 items-center justify-center rounded-full bg-mint-100">
+            <Ionicons name="card-outline" size={30} color={colors.ink900} />
           </View>
-          <Text className="mt-5 text-lg font-extrabold text-ink-900">Aún no tienes cuentas</Text>
-          <Text className="mt-2 text-center text-sm text-ink-500">Agrega una cuenta en soles o dólares para recibir tu cambio.</Text>
+          <Text className="mt-4 text-sm font-bold text-ink-900">Aún no tienes cuentas</Text>
+          <Text className="mt-1 text-center text-xs text-ink-500">Agrega una cuenta en soles o dólares para recibir tu cambio.</Text>
         </View>
       ) : (
         <View className="gap-3">

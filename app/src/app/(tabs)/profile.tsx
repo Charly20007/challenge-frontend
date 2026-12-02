@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Text, View } from 'react-native'
-import { Button, Card, Header, Screen } from '@/components/ui'
+import { View } from 'react-native'
+import { Button, Header, Screen, Text } from '@/components/ui'
 import { colors } from '@/constants/theme'
 import { useAccountsStore } from '@/store/accounts.store'
 import { useAuthStore } from '@/store/auth.store'
@@ -8,14 +8,20 @@ import { useOperationStore } from '@/store/operation.store'
 
 export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
   const accountsCount = useAccountsStore((s) => s.accounts.length)
 
   function handleLogout() {
     useOperationStore.getState().reset()
+    useOperationStore.getState().clearHistory()
     useAccountsStore.getState().reset()
-    logout()
+    useAuthStore.getState().logout()
   }
+
+  const initials = (user?.fullName ?? '')
+    .split(' ')
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
 
   const rows = [
     { icon: 'id-card-outline' as const, label: user?.documentType ?? 'Documento', value: user?.documentNumber },
@@ -25,31 +31,24 @@ export default function ProfileScreen() {
   ]
 
   return (
-    <Screen>
-      <Header title="Mi perfil" back={false} />
-      <Card className="items-center">
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-ink-900">
-          <Text className="text-2xl font-extrabold text-mint-500">
-            {user?.firstName.charAt(0)}
-            {user?.lastName.charAt(0)}
-          </Text>
+    <Screen header={<Header title="Mi perfil" back={false} />} footer={<Button title="Cerrar sesión" variant="danger" onPress={handleLogout} />}>
+      <View className="items-center rounded-lg bg-white p-5">
+        <View className="h-16 w-16 items-center justify-center rounded-full bg-ink-900">
+          <Text className="text-lg font-bold text-mint-500">{initials}</Text>
         </View>
-        <Text className="mt-4 text-xl font-extrabold text-ink-900">
-          {user?.firstName} {user?.lastName}
-        </Text>
-      </Card>
-      <Card className="mt-4 gap-4">
+        <Text className="mt-3 text-base font-bold text-ink-900">{user?.fullName}</Text>
+      </View>
+      <View className="mt-3 gap-4 rounded-lg bg-white p-4">
         {rows.map((row) => (
           <View key={row.label} className="flex-row items-center gap-3">
-            <Ionicons name={row.icon} size={20} color={colors.ink500} />
-            <Text className="flex-1 text-sm text-ink-500">{row.label}</Text>
-            <Text numberOfLines={1} className="max-w-[55%] text-sm font-semibold text-ink-900">
+            <Ionicons name={row.icon} size={18} color={colors.ink500} />
+            <Text className="flex-1 text-xs text-ink-500">{row.label}</Text>
+            <Text numberOfLines={1} className="max-w-[55%] text-xs font-semibold text-ink-900">
               {row.value}
             </Text>
           </View>
         ))}
-      </Card>
-      <Button title="Cerrar sesión" variant="danger" onPress={handleLogout} className="mt-8" />
+      </View>
     </Screen>
   )
 }
